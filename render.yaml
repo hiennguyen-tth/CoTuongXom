@@ -1,0 +1,10 @@
+# Render Blueprint: tạo 1 web service miễn phí chạy server cờ tướng.
+services:
+  - type: web
+    name: co-tuong-online
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true

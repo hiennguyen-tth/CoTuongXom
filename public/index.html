@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cờ Tướng Online — chơi với máy hoặc đấu phòng miễn phí</title>
+<meta name="description" content="Chơi cờ tướng online miễn phí ngay trên trình duyệt: đấu với máy 3 cấp độ hoặc tạo phòng, mời bạn bè, xem người khác đấu. Không cần đăng ký.">
+<meta name="theme-color" content="#1d1712">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" id="brand"><span class="seal">帥</span><span>Cờ Tướng <b>Online</b></span></a>
+  <div class="top-right">
+    <span class="net" id="net" title="Kết nối máy chủ"><i></i><span id="netText">Đang kết nối…</span></span>
+    <label class="name">Tên <input id="nameInput" maxlength="20" autocomplete="off" spellcheck="false"></label>
+  </div>
+</header>
+
+<main id="home" class="home">
+  <section class="card">
+    <h2>Chơi với máy</h2>
+    <p class="muted">Chơi ngay, không cần chờ ai. Máy chạy trên chính thiết bị của bạn.</p>
+    <div class="field"><span>Cấp độ</span>
+      <div class="seg" id="levelSeg">
+        <button data-v="easy">Dễ</button><button data-v="medium" class="on">Vừa</button><button data-v="hard">Khó</button>
+      </div>
+    </div>
+    <div class="field"><span>Bạn cầm</span>
+      <div class="seg" id="sideSeg">
+        <button data-v="red" class="on">Đỏ (đi trước)</button><button data-v="black">Đen</button>
+      </div>
+    </div>
+    <button class="btn primary big" id="playAi">Bắt đầu đấu với máy</button>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <h2>Phòng online</h2>
+      <span class="muted" id="onlineCount"></span>
+    </div>
+    <div class="row gap">
+      <button class="btn primary" id="quick">Chơi nhanh</button>
+      <button class="btn" id="openCreate">Tạo phòng</button>
+    </div>
+    <ul class="rooms" id="rooms"></ul>
+    <p class="muted empty" id="roomsEmpty">Chưa có phòng nào. Tạo phòng rồi gửi link mời bạn bè, hoặc đấu với máy trong lúc chờ.</p>
+  </section>
+</main>
+
+<main id="game" class="game" hidden>
+  <div class="board-col">
+    <div class="pbar" id="pTop"><span class="dot"></span><span class="pname"></span><span class="pclock"></span></div>
+    <div class="board-wrap"><svg id="board" viewBox="0 0 900 1000" role="img" aria-label="Bàn cờ tướng"></svg></div>
+    <div class="pbar" id="pBot"><span class="dot"></span><span class="pname"></span><span class="pclock"></span></div>
+  </div>
+  <aside class="side">
+    <div class="status" id="status"></div>
+    <div class="offer" id="offer" hidden>
+      <span>Đối thủ xin hoà.</span>
+      <button class="btn small primary" id="drawYes">Đồng ý</button><button class="btn small" id="drawNo">Từ chối</button>
+    </div>
+    <div class="actions" id="actions"></div>
+    <h3>Biên bản</h3>
+    <ol class="moves" id="moves"></ol>
+    <div id="chatBox" hidden>
+      <h3>Trò chuyện</h3>
+      <div class="chat" id="chat"></div>
+      <form id="chatForm" class="row gap"><input id="chatInput" maxlength="200" placeholder="Nhắn gì đó…" autocomplete="off"><button class="btn small">Gửi</button></form>
+    </div>
+  </aside>
+</main>
+
+<div class="modal" id="createModal" hidden>
+  <form class="dialog" id="createForm">
+    <h2>Tạo phòng</h2>
+    <label class="field col"><span>Tên phòng</span><input id="roomName" maxlength="30" placeholder="Ví dụ: Giao lưu buổi tối"></label>
+    <div class="field"><span>Thời gian mỗi bên</span>
+      <div class="seg" id="timeSeg"><button type="button" data-v="5">5′</button><button type="button" data-v="10" class="on">10′</button><button type="button" data-v="20">20′</button><button type="button" data-v="0">Không giới hạn</button></div>
+    </div>
+    <div class="field"><span>Bạn cầm</span>
+      <div class="seg" id="roomSideSeg"><button type="button" data-v="random" class="on">Ngẫu nhiên</button><button type="button" data-v="red">Đỏ</button><button type="button" data-v="black">Đen</button></div>
+    </div>
+    <div class="row gap end"><button type="button" class="btn" data-close>Huỷ</button><button class="btn primary">Tạo phòng</button></div>
+  </form>
+</div>
+
+<div class="modal" id="msgModal" hidden>
+  <div class="dialog">
+    <h2 id="msgTitle"></h2>
+    <p id="msgBody"></p>
+    <input id="msgCopy" readonly hidden>
+    <div class="row gap end" id="msgBtns"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<footer class="foot">Luật: chiếu bí hoặc hết nước đi là thua · chiếu mãi là thua · lặp thế cờ 3 lần hoặc 60 nước không ăn quân là hoà.</footer>
+
+<script src="xiangqi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
