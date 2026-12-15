@@ -56,8 +56,8 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outl
 .empty { margin-top: 16px; }
 
 .game { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
-.board-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.board-wrap { width: min(100%, calc((100vh - 190px) * .9)); min-width: 260px; background: linear-gradient(135deg, var(--wood), var(--wood2)); border-radius: 12px; padding: 1.2%; box-shadow: 0 10px 30px #0008, inset 0 0 0 2px #a67c3d; }
+.board-col { display: flex; flex-direction: column; align-items: center; gap: 8px; --ratio: .9; }
+.board-wrap { width: min(100%, calc((100vh - 190px) * var(--ratio, .9))); min-width: 260px; background: linear-gradient(135deg, var(--wood), var(--wood2)); border-radius: 12px; padding: 1.2%; box-shadow: 0 10px 30px #0008, inset 0 0 0 2px #a67c3d; }
 #board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .grid line, .grid path { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: square; }
 .grid rect { stroke: var(--ink); stroke-width: 6; fill: none; }
@@ -73,9 +73,10 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outl
 .mark-last { fill: none; stroke: #2f7de0; stroke-width: 6; stroke-linecap: round; }
 .mark-dot { fill: #2f9e52cc; }
 .mark-cap { fill: none; stroke: #2f9e52; stroke-width: 7; stroke-dasharray: 16 10; }
-.pbar { width: min(100%, calc((100vh - 190px) * .9)); min-width: 260px; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; }
+.pbar { width: min(100%, calc((100vh - 190px) * var(--ratio, .9))); min-width: 260px; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; }
 .pbar .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f6e7c4; flex: none; }
-.pbar.red .dot { background: #c0281a; } .pbar.black .dot { background: #1f1a16; }
+.pbar.first .dot { background: #c0281a; } .pbar.second .dot { background: #1f1a16; }
+.pbar.first.k-chess .dot { background: #fff; border-color: #888; } .pbar.second.k-commander .dot { background: #1f5fbf; }
 .pbar .pname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pbar .pclock { font-variant-numeric: tabular-nums; font-weight: 600; }
 .pbar.turn { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
@@ -103,8 +104,46 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outl
 @media (max-width: 820px) {
   .home { grid-template-columns: 1fr; }
   .game { grid-template-columns: 1fr; padding: 8px; gap: 10px; }
-  .board-wrap, .pbar { width: min(100%, calc((100vh - 150px) * .9)); }
+  .board-wrap, .pbar { width: min(100%, calc((100vh - 150px) * var(--ratio, .9))); }
   .name input { width: 110px; }
   .top { padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---- chọn loại cờ, giới thiệu ---- */
+h1 { margin: 0 0 12px; font: 600 26px Georgia, "Times New Roman", serif; }
+.pick, .about { grid-column: 1 / -1; }
+.pick .muted { margin: 10px 0 0; min-height: 21px; }
+.seg.big button { padding: 9px 18px; font-size: 16px; }
+.about { color: var(--muted); font-size: 14px; padding: 4px 6px; }
+.about h2 { font-size: 16px; color: var(--text); }
+.about ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.about b { color: var(--text); font-weight: 600; }
+.kindtag { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--gold); margin-bottom: 4px; }
+.captured { margin-top: 12px; font-size: 14px; display: grid; gap: 2px; }
+.capglyph { font-size: 17px; letter-spacing: 1px; font-family: "Noto Serif CJK TC", "Songti TC", "Kaiti TC", SimSun, serif; overflow-wrap: anywhere; }
+.capglyph.first { color: #ff7a66; } .capglyph.second { color: #d9d2c5; }
+.capglyph.first.k-chess { color: #fff; } .capglyph.second.k-chess { color: #9a8f80; }
+.capglyph.second.k-commander { color: #7fb0ff; } .capglyph.k-commander { font: 600 13px system-ui, sans-serif; }
+/* ---- cờ úp ---- */
+.pc.hid.red circle.body { fill: #c0281a; } .pc.hid.black circle.body { fill: #2a2420; }
+.pc.hid circle.ring { stroke: #f6e7c4; stroke-dasharray: 6 8; stroke-width: 4; }
+.pc.hid.sel circle.body { stroke: #ffe28a; }
+/* ---- cờ vua ---- */
+.board-wrap.b-chess { padding: 1.6%; background: #6b4a2b; box-shadow: 0 10px 30px #0008; }
+.sq-l { fill: #ecd9b4; } .sq-d { fill: #b58863; }
+.sq-last { fill: #f6e86b88; } .sq-sel { fill: #4fa3e388; } .sq-check { fill: #e5483888; }
+.coord { font: 600 17px system-ui, sans-serif; fill: #3b2a1a99; pointer-events: none; }
+.cp { font: 82px "Segoe UI Symbol", "Noto Sans Symbols2", "Noto Sans Symbols 2", "Apple Symbols", "DejaVu Sans", "Arial Unicode MS", sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke-width: 5; stroke-linejoin: round; }
+.cp.white { fill: #fffdf6; stroke: #2b2118; } .cp.black { fill: #1d1814; stroke: #f3e9d8; stroke-width: 2.5; }
+/* ---- cờ tư lệnh ---- */
+.tr-sea { fill: #9fc9e8; } .tr-land { fill: #e3d29f; } .tr-river { fill: #b9dcef; }
+.b-commander .grid line { stroke-width: 2; stroke: #3b2a1a99; }
+.board-wrap.b-commander { background: #cdb983; }
+.pc.cm circle.body { r: 40px; } .pc.cm circle.ring { r: 33px; }
+.pc text.small { font: 700 30px system-ui, -apple-system, "Segoe UI", sans-serif; }
+.pc.blue circle { stroke: #1f5fbf; } .pc.blue text { fill: #1f5fbf; }
+.pc.hero circle.body { fill: #ffe9a8; }
+.badge { fill: #1d1712; stroke: none; } .badge-t { font: 700 20px system-ui, sans-serif !important; fill: #fff !important; text-anchor: middle; dominant-baseline: central; }
+.tr-band { fill: #8fc4e6; } .tr-bridge { fill: #b08a55; }
+.legend { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; }

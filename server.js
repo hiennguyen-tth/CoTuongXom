@@ -7,6 +7,18 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const X = require('./public/xiangqi.js');
+const C = require('./public/chess.js');
+let CM = null;
+try { CM = require('./public/commander.js'); } catch (e) { /* chưa có cờ tư lệnh thì bỏ qua */ }
+// Các loại cờ. Cờ úp: quân thật nằm trong room.secret, KHÔNG BAO GIỜ gửi cho người chơi trước khi lật.
+const TYPES = ['xiangqi', 'jieqi', 'chess'].concat(CM ? ['commander'] : []);
+function newGame(room) {
+  room.secret = null;
+  if (room.type === 'chess') return new C.Game();
+  if (room.type === 'commander') return new CM.Game();
+  if (room.type === 'jieqi') { room.secret = X.dealJieqi((n) => crypto.randomInt(n)); return new X.Game({ jieqi: true }); }
+  return new X.Game();
+}
 
 const PORT = process.env.PORT || 3000;
 const GRACE_MS = +process.env.GRACE_MS || 60000;      // mất kết nối bao lâu thì xử thua
@@ -21,6 +33,11 @@ const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400); return res.end('Bad request'); }
   if (p === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
+  // robots.txt và sitemap.xml tạo theo tên miền đang chạy (để công cụ tìm kiếm thấy trang)
+  const host = /^[a-z0-9.-]+(:\d+)?$/i.test(req.headers.host || '') ? req.headers.host : '';
+  const origin = (process.env.SITE_URL || (host ? 'https://' + host : '')).replace(/\/$/, '');
+  if (p === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('User-agent: *\nAllow: /\n' + (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : '')); }
+  if (p === '/sitemap.xml') { res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8' }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + origin + '/</loc></url></urlset>\n'); }
   if (p === '/') p = '/index.html';
   const name = path.basename(p); // thư mục public phẳng: chỉ nhận tên file, không cho đi ngược thư mục
   const file = path.join(PUB, name);
@@ -62,7 +79,8 @@ function clockOf(room) {
 function roomState(room, pid) {
   const seat = (c) => room.seats[c] && { name: room.seats[c].name, online: online(room, room.seats[c].pid) };
   return {
-    t: 'room', id: room.id, name: room.name, status: room.status, minutes: room.minutes,
+    t: 'room', id: room.id, name: room.name, type: room.type, status: room.status,
+    reveals: room.type === 'jieqi' ? room.game.reveals : undefined, capReveals: room.type === 'jieqi' ? room.game.capReveals : undefined, minutes: room.minutes,
     seats: { red: seat('red'), black: seat('black') }, moves: room.game.moves, result: room.result,
     drawOffer: room.drawOffer, rematch: [...room.rematch], clock: clockOf(room),
     watchers: [...room.socks].filter((w) => !seatOf(room, w.c.pid)).length, you: seatOf(room, pid),
@@ -74,12 +92,12 @@ let lobbyTimer = null;
 function lobbyMsg() {
   const list = [];
   for (const r of rooms.values()) {
-    if (r.socks.size === 0 && r.status !== 'waiting') continue; // phòng không còn ai thì không hiện
-    list.push({ id: r.id, name: r.name, status: r.status, minutes: r.minutes,
+    if (r.socks.size === 0) continue; // phòng không còn ai thì không hiện
+    list.push({ id: r.id, name: r.name, type: r.type, status: r.status, minutes: r.minutes,
       red: r.seats.red && r.seats.red.name, black: r.seats.black && r.seats.black.name, watchers: r.socks.size });
   }
   list.sort((a, b) => (a.status === 'waiting' ? 0 : 1) - (b.status === 'waiting' ? 0 : 1));
-  return { t: 'lobby', rooms: list.slice(0, 100), online: conns.size };
+  return { t: 'lobby', rooms: list.slice(0, 100), online: conns.size, types: TYPES };
 }
 function lobbySoon() {
   if (lobbyTimer) return;
@@ -97,7 +115,7 @@ function armClock(room) {
   room.clockTimer = setTimeout(() => finish(room, { winner: other(t), reason: 'timeout' }), Math.max(0, room.remain[t]) + 50);
 }
 function startGame(room) {
-  room.game = new X.Game();
+  room.game = newGame(room);
   room.status = 'playing'; room.result = null; room.drawOffer = null; room.rematch.clear();
   room.remain = { red: room.baseMs, black: room.baseMs };
   room.turnAt = now();
@@ -166,10 +184,12 @@ const handlers = {
     let side = m.side === 'red' || m.side === 'black' ? m.side : (Math.random() < 0.5 ? 'red' : 'black');
     const room = {
       id: crypto.randomBytes(4).toString('hex'), name: clean(m.name, 30) || 'Phòng của ' + ws.c.name,
-      createdAt: now(), seats: { red: null, black: null }, game: new X.Game(), status: 'waiting', result: null,
-      minutes, baseMs: minutes * MINUTE_MS, remain: { red: 0, black: 0 }, turnAt: 0, clockTimer: null, drawOffer: null,
+      type: TYPES.includes(m.type) ? m.type : 'xiangqi', secret: null,
+      createdAt: now(), seats: { red: null, black: null }, game: null, status: 'waiting', result: null,
+      minutes, baseMs: minutes * MINUTE_MS, remain: { red: minutes * MINUTE_MS, black: minutes * MINUTE_MS }, turnAt: 0, clockTimer: null, drawOffer: null,
       rematch: new Set(), socks: new Set(), chat: [], dcTimers: { red: null, black: null }, emptySince: 0,
     };
+    room.game = newGame(room);
     room.seats[side] = { pid: ws.c.pid, name: ws.c.name };
     rooms.set(room.id, room);
     joinRoom(ws, room);
@@ -185,7 +205,14 @@ const handlers = {
     const color = seatOf(room, ws.c.pid);
     if (color !== room.game.turn()) return send(ws, roomState(room, ws.c.pid));
     if (room.baseMs && room.remain[color] - (now() - room.turnAt) <= 0) return finish(room, { winner: other(color), reason: 'timeout' });
-    if (!room.game.play(m.from, m.to)) return send(ws, roomState(room, ws.c.pid)); // nước sai: gửi lại thế cờ đúng
+    const g = room.game;
+    let ok;
+    if (room.type === 'jieqi') {
+      // server tự lật quân: người chơi không thể tự khai quân úp của mình là gì
+      const inb = Number.isInteger(m.from) && Number.isInteger(m.to) && m.from >= 0 && m.from < 90 && m.to >= 0 && m.to < 90;
+      ok = inb && g.play(m.from, m.to, (g.b[m.from] & 16) ? room.secret[m.from] : 0, (g.b[m.to] & 16) ? room.secret[m.to] : 0);
+    } else ok = g.play(m.from, m.to, Number.isInteger(m.extra) ? m.extra : 0);
+    if (!ok) return send(ws, roomState(room, ws.c.pid)); // nước sai: gửi lại thế cờ đúng
     if (room.baseMs) room.remain[color] -= now() - room.turnAt;
     room.turnAt = now();
     if (room.drawOffer === other(color)) room.drawOffer = null; // đi tiếp = từ chối hoà

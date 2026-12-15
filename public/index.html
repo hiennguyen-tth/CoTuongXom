@@ -3,15 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cờ Tướng Online — chơi với máy hoặc đấu phòng miễn phí</title>
-<meta name="description" content="Chơi cờ tướng online miễn phí ngay trên trình duyệt: đấu với máy 3 cấp độ hoặc tạo phòng, mời bạn bè, xem người khác đấu. Không cần đăng ký.">
+<title>Chơi cờ tướng, cờ úp, cờ vua, cờ tư lệnh online miễn phí — đấu với máy hoặc với bạn</title>
+<meta name="description" content="Chơi cờ tướng, cờ úp, cờ vua và cờ tư lệnh online miễn phí ngay trên trình duyệt, không cần đăng ký. Đấu với máy 3 cấp độ hoặc tạo phòng, gửi link mời bạn bè, có đồng hồ, trò chuyện và khán giả.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Cờ tướng, cờ úp, cờ vua, cờ tư lệnh online miễn phí">
+<meta property="og:description" content="Đấu với máy hoặc tạo phòng mời bạn bè. Không cần đăng ký, chơi ngay trên trình duyệt.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cờ Online","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":"vi","description":"Chơi cờ tướng, cờ úp, cờ vua và cờ tư lệnh online: đấu với máy hoặc tạo phòng đấu với người thật.","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <meta name="theme-color" content="#1d1712">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/" id="brand"><span class="seal">帥</span><span>Cờ Tướng <b>Online</b></span></a>
+  <a class="brand" href="/" id="brand"><span class="seal">帥</span><span>Cờ <b>Online</b></span></a>
   <div class="top-right">
     <span class="net" id="net" title="Kết nối máy chủ"><i></i><span id="netText">Đang kết nối…</span></span>
     <label class="name">Tên <input id="nameInput" maxlength="20" autocomplete="off" spellcheck="false"></label>
@@ -19,8 +26,15 @@
 </header>
 
 <main id="home" class="home">
+  <section class="pick">
+    <h1>Chơi cờ online miễn phí</h1>
+    <div class="seg big" id="typeSeg">
+      <button data-v="xiangqi" class="on">Cờ tướng</button><button data-v="jieqi">Cờ úp</button><button data-v="chess">Cờ vua</button><button data-v="commander">Cờ tư lệnh</button>
+    </div>
+    <p class="muted" id="typeNote"></p>
+  </section>
   <section class="card">
-    <h2>Chơi với máy</h2>
+    <h2 id="aiTitle">Chơi với máy</h2>
     <p class="muted">Chơi ngay, không cần chờ ai. Máy chạy trên chính thiết bị của bạn.</p>
     <div class="field"><span>Cấp độ</span>
       <div class="seg" id="levelSeg">
@@ -47,6 +61,17 @@
     <ul class="rooms" id="rooms"></ul>
     <p class="muted empty" id="roomsEmpty">Chưa có phòng nào. Tạo phòng rồi gửi link mời bạn bè, hoặc đấu với máy trong lúc chờ.</p>
   </section>
+  <section class="about">
+    <h2>Có những gì</h2>
+    <ul>
+      <li><b>Cờ tướng online</b> — luật truyền thống: chiếu bí hoặc hết nước đi là thua, chiếu mãi là thua.</li>
+      <li><b>Cờ úp</b> — quân bị úp và xáo ngẫu nhiên, đi nước đầu mới lật. Khi chơi phòng, máy chủ giữ bài nên không ai xem trước được quân úp.</li>
+      <li><b>Cờ vua</b> — đủ nhập thành, bắt tốt qua đường, phong cấp, hoà do pat, lặp 3 lần hoặc 50 nước.</li>
+      <li><b>Cờ tư lệnh</b> — cờ chiến thuật của Việt Nam với lục quân, không quân và hải quân.</li>
+      <li><b>Đấu với máy</b> 3 cấp độ hoặc <b>tạo phòng</b>, gửi link mời bạn; có đồng hồ, trò chuyện, khán giả, xin hoà, đấu lại.</li>
+      <li>Miễn phí, không cần đăng ký, chạy trên điện thoại và máy tính.</li>
+    </ul>
+  </section>
 </main>
 
 <main id="game" class="game" hidden>
@@ -56,12 +81,15 @@
     <div class="pbar" id="pBot"><span class="dot"></span><span class="pname"></span><span class="pclock"></span></div>
   </div>
   <aside class="side">
+    <div class="kindtag" id="gameKind"></div>
     <div class="status" id="status"></div>
     <div class="offer" id="offer" hidden>
       <span>Đối thủ xin hoà.</span>
       <button class="btn small primary" id="drawYes">Đồng ý</button><button class="btn small" id="drawNo">Từ chối</button>
     </div>
     <div class="actions" id="actions"></div>
+    <div class="captured" id="captured"></div>
+    <p class="muted legend" id="legend" hidden></p>
     <h3>Biên bản</h3>
     <ol class="moves" id="moves"></ol>
     <div id="chatBox" hidden>
@@ -74,7 +102,7 @@
 
 <div class="modal" id="createModal" hidden>
   <form class="dialog" id="createForm">
-    <h2>Tạo phòng</h2>
+    <h2 id="createTitle">Tạo phòng</h2>
     <label class="field col"><span>Tên phòng</span><input id="roomName" maxlength="30" placeholder="Ví dụ: Giao lưu buổi tối"></label>
     <div class="field"><span>Thời gian mỗi bên</span>
       <div class="seg" id="timeSeg"><button type="button" data-v="5">5′</button><button type="button" data-v="10" class="on">10′</button><button type="button" data-v="20">20′</button><button type="button" data-v="0">Không giới hạn</button></div>
@@ -97,9 +125,11 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<footer class="foot">Luật: chiếu bí hoặc hết nước đi là thua · chiếu mãi là thua · lặp thế cờ 3 lần hoặc 60 nước không ăn quân là hoà.</footer>
+<footer class="foot">Cờ tướng · Cờ úp · Cờ vua · Cờ tư lệnh — miễn phí, không cần đăng ký. Máy chủ luôn kiểm tra lại mọi nước đi.</footer>
 
 <script src="xiangqi.js"></script>
+<script src="chess.js"></script>
+<script src="commander.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
