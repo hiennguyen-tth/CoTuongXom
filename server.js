@@ -68,6 +68,19 @@ const adsHead = () => ADSENSE
   ? '<meta name="google-adsense-account" content="' + ADSENSE + '">\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADSENSE + '" crossorigin="anonymous"></script>\n'
   : '';
 const PRIVACY = '/chinh-sach-bao-mat';
+const CONTACT_EMAIL = 'nguyenvanhien200895@gmail.com';
+
+/* ---------- bài hướng dẫn luật cho từng trang (nội dung viết sẵn trong content/guides) ---------- */
+const GUIDE_FILE = { '/': 'home', '/co-tuong': 'co-tuong', '/co-up': 'co-up', '/co-vua': 'co-vua', '/co-tu-lenh': 'co-tu-lenh', '/co-vay': 'co-vay', '/caro': 'caro' };
+const CONTACT_HTML = '<h2>Liên hệ</h2>\n<p>Góp ý, báo lỗi luật, đề xuất tính năng hoặc liên hệ hợp tác: gửi email tới <a href="mailto:' + CONTACT_EMAIL + '">' + CONTACT_EMAIL + '</a>. Mình đọc và trả lời mọi thư.</p>';
+const guideCache = new Map();
+function guideHtml(route) {
+  if (!guideCache.has(route) || process.env.NODE_ENV !== 'production') {
+    const body = fs.readFileSync(path.join(__dirname, 'content', 'guides', GUIDE_FILE[route] + '.html'), 'utf8');
+    guideCache.set(route, '<article class="guide" id="huong-dan">\n' + body + '\n' + CONTACT_HTML + '\n</article>');
+  }
+  return guideCache.get(route);
+}
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 let indexTpl = null;
 function renderPage(route, origin) {
@@ -82,7 +95,8 @@ function renderPage(route, origin) {
     .replace(/(<meta property="og:description" content=")[^"]*(")/, '$1' + esc(pg.desc) + '$2')
     .replace('<!--SEO-->', verify + adsHead() + '<link rel="canonical" href="' + esc(url) + '">\n<meta property="og:url" content="' + esc(url) + '">\n<meta property="og:image" content="' + esc(origin + '/og.png') + '">')
     .replace(/(<h1 id="pageH1">)[^<]*(<\/h1>)/, '$1' + esc(pg.h1) + '$2')
-    .replace('<body>', '<body data-type="' + pg.type + '">');
+    .replace('<body>', '<body data-type="' + pg.type + '">')
+    .replace('<!--GUIDE-->', guideHtml(route));
 }
 
 /* ---------- file tĩnh ---------- */
@@ -434,4 +448,4 @@ const sweep = setInterval(() => {
 sweep.unref();
 
 server.listen(PORT, () => console.log('Cờ online chạy ở cổng ' + PORT));
-module.exports = { ADSENSE, server, normConfig, PAGES };
+module.exports = { ADSENSE, CONTACT_EMAIL, GUIDE_FILE, server, normConfig, PAGES };

@@ -71,6 +71,19 @@ const settle = () => sleep(120);
   assert.ok(pol.body.includes('adssettings.google.com') && pol.body.includes('cookie'));
   assert.ok(sm.body.includes('<loc>https://example.test/chinh-sach-bao-mat</loc>'));
   assert.ok(home.body.includes('href="/chinh-sach-bao-mat"'));
+  /* ---------- bài hướng dẫn luật + liên hệ trên từng trang ---------- */
+  const H2 = { '/': 'Cách chơi trên Cờ Online', '/co-tuong': 'Luật chơi cờ tướng', '/co-up': 'Luật chơi cờ úp', '/co-vua': 'Luật chơi cờ vua',
+    '/co-tu-lenh': 'Luật chơi cờ tư lệnh', '/co-vay': 'Luật chơi cờ vây', '/caro': 'Luật chơi cờ caro' };
+  for (const r of Object.keys(H2)) {
+    const pg = await get(r, { host: 'example.test' });
+    assert.ok(pg.body.includes('<h2>' + H2[r] + '</h2>'), 'bài hướng dẫn ' + r);
+    assert.ok(!pg.body.includes('<!--GUIDE-->'), r);
+    for (const other of Object.keys(H2)) if (other !== r) assert.ok(!pg.body.includes('<h2>' + H2[other] + '</h2>'), r + ' không lẫn bài ' + other);
+    assert.ok(pg.body.includes('mailto:nguyenvanhien200895@gmail.com'), 'email liên hệ ' + r);
+    const words = pg.body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+    assert.ok(words > 450, r + ' có đủ nội dung chữ (' + words + ' từ)');
+  }
+  assert.ok(pol.body.includes('mailto:nguyenvanhien200895@gmail.com'));
   const idx = await get('/index.html?room=x'); assert.strictEqual(idx.status, 301); assert.strictEqual(idx.headers.location, '/?room=x');
   assert.strictEqual((await get('/games/go.js')).status, 200); assert.strictEqual((await get('/games/registry.js')).status, 200);
   assert.strictEqual((await get('/co-vay/../server.js')).status, 404);
