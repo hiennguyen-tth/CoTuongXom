@@ -58,6 +58,16 @@ const PAGES = {
   '/caro': { type: 'gomoku', title: 'Chơi caro online miễn phí — caro Việt Nam, Gomoku, Renju', h1: 'Cờ caro online',
     desc: 'Chơi cờ caro online miễn phí: luật caro Việt Nam (chặn hai đầu), tự do, đúng 5 và Renju. Đấu với máy hoặc gửi link mời bạn, không cần đăng ký.' },
 };
+/* ---------- quảng cáo Google AdSense ----------
+   ADSENSE_CLIENT=ca-pub-... để đổi tài khoản, ADSENSE_CLIENT=off để tắt hẳn quảng cáo. */
+const ADSENSE = (() => {
+  const v = process.env.ADSENSE_CLIENT == null ? 'ca-pub-2330743593269954' : process.env.ADSENSE_CLIENT.trim();
+  return /^ca-pub-\d{10,20}$/.test(v) ? v : '';
+})();
+const adsHead = () => ADSENSE
+  ? '<meta name="google-adsense-account" content="' + ADSENSE + '">\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADSENSE + '" crossorigin="anonymous"></script>\n'
+  : '';
+const PRIVACY = '/chinh-sach-bao-mat';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 let indexTpl = null;
 function renderPage(route, origin) {
@@ -70,7 +80,7 @@ function renderPage(route, origin) {
     .replace(/(<meta name="description" content=")[^"]*(")/, '$1' + esc(pg.desc) + '$2')
     .replace(/(<meta property="og:title" content=")[^"]*(")/, '$1' + esc(pg.title) + '$2')
     .replace(/(<meta property="og:description" content=")[^"]*(")/, '$1' + esc(pg.desc) + '$2')
-    .replace('<!--SEO-->', verify + '<link rel="canonical" href="' + esc(url) + '">\n<meta property="og:url" content="' + esc(url) + '">\n<meta property="og:image" content="' + esc(origin + '/og.png') + '">')
+    .replace('<!--SEO-->', verify + adsHead() + '<link rel="canonical" href="' + esc(url) + '">\n<meta property="og:url" content="' + esc(url) + '">\n<meta property="og:image" content="' + esc(origin + '/og.png') + '">')
     .replace(/(<h1 id="pageH1">)[^<]*(<\/h1>)/, '$1' + esc(pg.h1) + '$2')
     .replace('<body>', '<body data-type="' + pg.type + '">');
 }
@@ -87,8 +97,20 @@ const server = http.createServer((req, res) => {
   const host = /^[a-z0-9.-]+(:\d+)?$/i.test(req.headers.host || '') ? req.headers.host : '';
   const origin = (process.env.SITE_URL || (host ? 'https://' + host : '')).replace(/\/$/, '');
   if (p === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('User-agent: *\nAllow: /\n' + (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : '')); }
+  if (p === '/ads.txt') {
+    if (!ADSENSE) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    return res.end('google.com, ' + ADSENSE.replace('ca-', '') + ', DIRECT, f08c47fec0942fa0\n');
+  }
+  if (p === PRIVACY) {
+    let html;
+    try { html = fs.readFileSync(path.join(PUB, 'chinh-sach-bao-mat.html'), 'utf8').replace('<!--SEO-->', adsHead() + '<link rel="canonical" href="' + esc(origin + PRIVACY) + '">'); }
+    catch (e) { res.writeHead(500); return res.end('Server error'); }
+    res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+    return res.end(html);
+  }
   if (p === '/sitemap.xml') {
-    const urls = Object.keys(PAGES).map((r) => '<url><loc>' + esc(origin + r) + '</loc></url>').join('');
+    const urls = Object.keys(PAGES).concat([PRIVACY]).map((r) => '<url><loc>' + esc(origin + r) + '</loc></url>').join('');
     res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8' });
     return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>\n');
   }
@@ -412,4 +434,4 @@ const sweep = setInterval(() => {
 sweep.unref();
 
 server.listen(PORT, () => console.log('Cờ online chạy ở cổng ' + PORT));
-module.exports = { server, normConfig, PAGES };
+module.exports = { ADSENSE, server, normConfig, PAGES };

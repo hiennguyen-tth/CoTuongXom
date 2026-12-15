@@ -53,8 +53,24 @@ const settle = () => sleep(120);
   const roomLink = await get('/co-vay?room=abcd1234');
   assert.strictEqual(roomLink.headers['x-robots-tag'], 'noindex', 'link phòng không cho lập chỉ mục');
   const sm = await get('/sitemap.xml', { host: 'example.test' });
-  assert.strictEqual((sm.body.match(/<loc>/g) || []).length, 7);
+  assert.strictEqual((sm.body.match(/<loc>/g) || []).length, 8);
   assert.ok((await get('/robots.txt', { host: 'example.test' })).body.includes('Sitemap: https://example.test/sitemap.xml'));
+  /* ---------- AdSense: mã trên mọi trang, ads.txt, trang chính sách bảo mật ---------- */
+  const pub = 'ca-pub-2330743593269954';
+  for (const r of ['/', '/co-tuong', '/caro', '/chinh-sach-bao-mat']) {
+    const pg = await get(r, { host: 'example.test' });
+    assert.strictEqual(pg.status, 200, r);
+    assert.ok(pg.body.includes('<meta name="google-adsense-account" content="' + pub + '">'), r);
+    assert.ok(pg.body.includes('adsbygoogle.js?client=' + pub + '" crossorigin="anonymous"'), r);
+  }
+  const ads = await get('/ads.txt');
+  assert.strictEqual(ads.status, 200);
+  assert.strictEqual(ads.body, 'google.com, pub-2330743593269954, DIRECT, f08c47fec0942fa0\n');
+  const pol = await get('/chinh-sach-bao-mat', { host: 'example.test' });
+  assert.ok(pol.body.includes('<link rel="canonical" href="https://example.test/chinh-sach-bao-mat">'));
+  assert.ok(pol.body.includes('adssettings.google.com') && pol.body.includes('cookie'));
+  assert.ok(sm.body.includes('<loc>https://example.test/chinh-sach-bao-mat</loc>'));
+  assert.ok(home.body.includes('href="/chinh-sach-bao-mat"'));
   const idx = await get('/index.html?room=x'); assert.strictEqual(idx.status, 301); assert.strictEqual(idx.headers.location, '/?room=x');
   assert.strictEqual((await get('/games/go.js')).status, 200); assert.strictEqual((await get('/games/registry.js')).status, 200);
   assert.strictEqual((await get('/co-vay/../server.js')).status, 404);

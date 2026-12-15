@@ -17,6 +17,7 @@ Mỗi trò có một trang riêng: `/co-tuong`, `/co-up`, `/co-vua`, `/co-tu-len
 
 - `SITE_URL` — địa chỉ chính thức (vd. tên miền riêng) để dùng trong canonical/sitemap.
 - `GOOGLE_SITE_VERIFICATION` — mã xác minh Google Search Console (thẻ meta).
+- `ADSENSE_CLIENT` — mã nhà xuất bản AdSense (mặc định `ca-pub-2330743593269954`; đặt `off` để tắt quảng cáo). Trang tự phục vụ `/ads.txt` và chèn mã AdSense vào mọi trang; chính sách bảo mật ở `/chinh-sach-bao-mat`.
 
 ## Chạy trên máy
 
