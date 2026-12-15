@@ -1,14 +1,22 @@
-# Cờ Online: cờ tướng, cờ úp, cờ vua, cờ tư lệnh
+# Cờ Online: cờ tướng, cờ úp, cờ vua, cờ tư lệnh, cờ vây, caro
 
-Chơi trên trình duyệt: đấu với máy (3 cấp độ) hoặc vào phòng đấu với người thật, có khán giả, đồng hồ, chat, xin hoà / xin thua / đấu lại, tự vào lại phòng khi rớt mạng.
+Chơi trên trình duyệt: đấu với máy hoặc vào phòng đấu với người thật, có khán giả, đồng hồ, chat, xin hoà / xin thua / đấu lại, tự vào lại phòng khi rớt mạng.
 
-- `public/xiangqi.js` — luật cờ tướng và cờ úp + máy
-- `public/chess.js` — luật cờ vua + máy
-- `public/commander.js` — luật cờ tư lệnh + máy (đầu file liệt kê nguồn luật và các chỗ đã giản lược)
-- `public/` — giao diện (HTML/CSS/JS thuần, không cần build)
-- `server.js` — server Node: file tĩnh + phòng chơi qua WebSocket. **Server kiểm tra lại mọi nước đi** bằng cùng bộ luật. Với cờ úp, server giữ bài và tự lật quân; trình duyệt không bao giờ nhận được quân còn úp.
-- `test/` — kiểm thử luật (perft cờ tướng và cờ vua khớp số chuẩn) và kiểm thử server
-- `MARKETING.md` — nơi có thể giới thiệu, bài đăng mẫu, việc cần làm về SEO
+Mỗi trò có một trang riêng: `/co-tuong`, `/co-up`, `/co-vua`, `/co-tu-lenh`, `/co-vay`, `/caro`.
+
+## Cấu trúc
+
+- `public/games/` — mỗi trò một engine luật độc lập (dùng chung cho trình duyệt, Web Worker và server):
+  `xiangqi.js` (cờ tướng + cờ úp), `chess.js`, `commander.js`, `go.js`, `gomoku.js`.
+- `public/games/registry.js` — API chung cho mọi trò: `initialize`, `getLegalMoves`, `validateMove`, `applyMove`, `undoMove`, `redoMove`, `getGameStatus`, `getWinner`.
+- `public/app.js` — giao diện; không tự quyết nước hợp lệ, mọi thứ lấy từ engine.
+- `server.js` — server Node: trang cho từng trò (tiêu đề, mô tả, canonical riêng), `sitemap.xml`, `robots.txt`, phòng chơi qua WebSocket. **Server kiểm tra lại mọi nước đi** bằng cùng engine. Cờ úp: server giữ bài và tự lật quân.
+- `test/` — kiểm thử từng trò, API chung và server.
+
+## Biến môi trường (tuỳ chọn)
+
+- `SITE_URL` — địa chỉ chính thức (vd. tên miền riêng) để dùng trong canonical/sitemap.
+- `GOOGLE_SITE_VERIFICATION` — mã xác minh Google Search Console (thẻ meta).
 
 ## Chạy trên máy
 
@@ -33,8 +41,12 @@ Giới hạn của gói Free cần biết:
 
 **Cờ tướng:** đủ nước đi 7 loại quân, cản mã, tượng không qua sông, pháo cần ngòi, cấm lộ mặt tướng. Chiếu bí hoặc hết nước đi là thua. Lặp thế cờ 3 lần: bên chiếu mãi thua, còn lại hoà. 60 nước không ăn quân là hoà. Chưa cài luật "đuổi mãi" (đang xử hoà).
 
-**Cờ úp:** trừ Tướng, 15 quân mỗi bên bị úp và xáo ngẫu nhiên. Quân úp đi theo vị trí xuất phát, đi xong thì lật. Sĩ, Tượng đã lật đi khắp bàn. Quân úp bị ăn được lật cho cả hai bên xem (nhiều nơi chỉ cho bên ăn xem). Chơi với máy thì bài nằm trên trình duyệt, nên không có nút đi lại; máy chỉ nhìn các quân đã lật.
+**Cờ úp:** trừ Tướng, 15 quân mỗi bên bị úp và xáo ngẫu nhiên. Quân úp đi theo vị trí xuất phát, đi xong thì lật. Sĩ, Tượng đã lật đi khắp bàn. Chơi với máy không có nút đi lại; máy chỉ nhìn các quân đã lật.
 
-**Cờ vua:** đủ nhập thành, bắt tốt qua đường, phong cấp (chọn quân). Hoà do pat, lặp 3 lần, 50 nước, hoặc không đủ quân chiếu hết.
+**Cờ vua (FIDE):** nhập thành, bắt tốt qua đường, phong cấp 4 lựa chọn. Lặp 3 lần / 50 nước: quyền yêu cầu hoà. Lặp 5 lần / 75 nước: tự hoà (trừ khi nước cuối chiếu hết). Hoà do pat, thế chết (kể cả Tượng hai bên cùng màu ô).
 
-**Cờ tư lệnh:** bàn 11x12, 19 quân mỗi bên, địa hình biển/sông, phòng không, ăn tại chỗ, quân anh hùng, chở quân. Bắt Tư lệnh để thắng. Đã giản lược: mỗi lượt chỉ một nhóm quân rời chồng; chưa có chế độ tính điểm; một số điểm các nguồn luật nói khác nhau đã phải chọn một cách (xem đầu `public/commander.js`). Thế xếp quân ban đầu chỉ có một nguồn có toạ độ.
+**Cờ tư lệnh:** bàn 11x12, 19 quân mỗi bên, địa hình biển/sông, phòng không, ăn tại chỗ. Mặc định theo tài liệu dự án: không chở quân/anh hùng (bật "luật nâng cao" khi tạo ván), máy bay không hạ cánh trong vùng phòng không, ăn mục tiêu trong vùng là đổi 1 lấy 1, ăn tàu ngoài biển là ném bom rồi về. Hoà: lặp 3 lần, 60 nước mỗi bên không ăn quân, quá 200 nước mỗi bên. Xem đầu `public/games/commander.js`.
+
+**Cờ vây:** 9×9, 13×13, 19×19; bắt quân trước rồi mới xét tự sát (cấm tự sát); Ko đơn / superko vị trí / superko tình huống (mặc định); bỏ lượt, đánh dấu quân chết, chơi tiếp khi chưa thống nhất; tính điểm Trung Quốc (mặc định) hoặc Nhật, komi tuỳ chỉnh; dame và seki. Máy chơi cờ vây yếu.
+
+**Caro:** 15×15 (mặc định) hoặc 19×19; Caro Việt Nam (mặc định, 5 quân bị chặn hai đầu không thắng), tự do, đúng 5, Renju (3-3, 4-4, quá 5 là nước cấm của bên đi trước, xét "ba thật" đệ quy theo luật RIF).

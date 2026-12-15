@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chơi cờ tướng, cờ úp, cờ vua, cờ tư lệnh online miễn phí — đấu với máy hoặc với bạn</title>
-<meta name="description" content="Chơi cờ tướng, cờ úp, cờ vua và cờ tư lệnh online miễn phí ngay trên trình duyệt, không cần đăng ký. Đấu với máy 3 cấp độ hoặc tạo phòng, gửi link mời bạn bè, có đồng hồ, trò chuyện và khán giả.">
+<title>Chơi cờ tướng, cờ úp, cờ vua, cờ tư lệnh, cờ vây, caro online miễn phí</title>
+<meta name="description" content="Chơi cờ tướng, cờ úp, cờ vua, cờ tư lệnh, cờ vây và caro online miễn phí ngay trên trình duyệt, không cần đăng ký. Đấu với máy hoặc tạo phòng, gửi link mời bạn bè.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="vi_VN">
-<meta property="og:title" content="Cờ tướng, cờ úp, cờ vua, cờ tư lệnh online miễn phí">
+<meta property="og:title" content="Cờ tướng, cờ úp, cờ vua, cờ tư lệnh, cờ vây, caro online miễn phí">
 <meta property="og:description" content="Đấu với máy hoặc tạo phòng mời bạn bè. Không cần đăng ký, chơi ngay trên trình duyệt.">
-<meta property="og:image" content="/og.png">
+<!--SEO-->
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cờ Online","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":"vi","description":"Chơi cờ tướng, cờ úp, cờ vua và cờ tư lệnh online: đấu với máy hoặc tạo phòng đấu với người thật.","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cờ Online","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":"vi","description":"Chơi cờ tướng, cờ úp, cờ vua, cờ tư lệnh, cờ vây và caro online: đấu với máy hoặc tạo phòng đấu với người thật.","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <meta name="theme-color" content="#1d1712">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -27,11 +27,24 @@
 
 <main id="home" class="home">
   <section class="pick">
-    <h1>Chơi cờ online miễn phí</h1>
+    <h1 id="pageH1">Chơi cờ online miễn phí</h1>
     <div class="seg big" id="typeSeg">
-      <button data-v="xiangqi" class="on">Cờ tướng</button><button data-v="jieqi">Cờ úp</button><button data-v="chess">Cờ vua</button><button data-v="commander">Cờ tư lệnh</button>
+      <button data-v="xiangqi" class="on">Cờ tướng</button><button data-v="jieqi">Cờ úp</button><button data-v="chess">Cờ vua</button><button data-v="commander">Cờ tư lệnh</button><button data-v="go">Cờ vây</button><button data-v="gomoku">Caro</button>
     </div>
     <p class="muted" id="typeNote"></p>
+    <div class="opts" id="optsCommander" hidden>
+      <label class="check"><input type="checkbox" id="cmAdvanced"> Luật nâng cao: chở quân, xếp chồng, quân anh hùng</label>
+    </div>
+    <div class="opts" id="optsGo" hidden>
+      <div class="field"><span>Bàn</span><div class="seg" id="goSizeSeg"><button data-v="9">9×9</button><button data-v="13">13×13</button><button data-v="19" class="on">19×19</button></div></div>
+      <div class="field"><span>Tính điểm</span><div class="seg" id="goScoreSeg"><button data-v="chinese" class="on">Trung Quốc (đất + quân)</button><button data-v="japanese">Nhật (đất + tù binh)</button></div></div>
+      <div class="field"><span>Komi</span><input id="goKomi" type="number" step="0.5" min="-50" max="50" value="7.5" class="num"></div>
+      <div class="field"><span>Luật Ko</span><div class="seg" id="goKoSeg"><button data-v="simple">Ko đơn</button><button data-v="positional">Superko vị trí</button><button data-v="situational" class="on">Superko tình huống</button></div></div>
+    </div>
+    <div class="opts" id="optsGomoku" hidden>
+      <div class="field"><span>Luật</span><div class="seg" id="gmRuleSeg"><button data-v="vietnam" class="on">Caro Việt Nam</button><button data-v="freestyle">Tự do</button><button data-v="exact5">Đúng 5</button><button data-v="renju">Renju</button></div></div>
+      <div class="field"><span>Bàn</span><div class="seg" id="gmSizeSeg"><button data-v="15" class="on">15×15</button><button data-v="19">19×19</button></div></div>
+    </div>
   </section>
   <section class="card">
     <h2 id="aiTitle">Chơi với máy</h2>
@@ -64,10 +77,12 @@
   <section class="about">
     <h2>Có những gì</h2>
     <ul>
-      <li><b>Cờ tướng online</b> — luật truyền thống: chiếu bí hoặc hết nước đi là thua, chiếu mãi là thua.</li>
-      <li><b>Cờ úp</b> — quân bị úp và xáo ngẫu nhiên, đi nước đầu mới lật. Khi chơi phòng, máy chủ giữ bài nên không ai xem trước được quân úp.</li>
-      <li><b>Cờ vua</b> — đủ nhập thành, bắt tốt qua đường, phong cấp, hoà do pat, lặp 3 lần hoặc 50 nước.</li>
-      <li><b>Cờ tư lệnh</b> — cờ chiến thuật của Việt Nam với lục quân, không quân và hải quân.</li>
+      <li><a href="/co-tuong"><b>Cờ tướng online</b></a> — luật truyền thống: chiếu bí hoặc hết nước đi là thua, chiếu mãi là thua.</li>
+      <li><a href="/co-up"><b>Cờ úp</b></a> — quân bị úp và xáo ngẫu nhiên, đi nước đầu mới lật. Khi chơi phòng, máy chủ giữ bài nên không ai xem trước được quân úp.</li>
+      <li><a href="/co-vua"><b>Cờ vua</b></a> — theo luật FIDE: nhập thành, bắt tốt qua đường, phong cấp; lặp 3 lần hoặc 50 nước thì được yêu cầu hoà, lặp 5 lần hoặc 75 nước tự hoà.</li>
+      <li><a href="/co-tu-lenh"><b>Cờ tư lệnh</b></a> — cờ chiến thuật của Việt Nam với lục quân, không quân và hải quân; bật thêm luật chở quân và quân anh hùng nếu muốn.</li>
+      <li><a href="/co-vay"><b>Cờ vây</b></a> — bàn 9×9, 13×13, 19×19; tính điểm kiểu Trung Quốc hoặc Nhật, komi tuỳ chỉnh, luật Ko và superko. Máy chơi cờ vây còn yếu, hợp để tập.</li>
+      <li><a href="/caro"><b>Caro</b></a> — luật caro Việt Nam (năm quân bị chặn hai đầu không thắng), tự do, đúng 5, và Renju có nước cấm cho bên đi trước.</li>
       <li><b>Đấu với máy</b> 3 cấp độ hoặc <b>tạo phòng</b>, gửi link mời bạn; có đồng hồ, trò chuyện, khán giả, xin hoà, đấu lại.</li>
       <li>Miễn phí, không cần đăng ký, chạy trên điện thoại và máy tính.</li>
     </ul>
@@ -125,11 +140,14 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<footer class="foot">Cờ tướng · Cờ úp · Cờ vua · Cờ tư lệnh — miễn phí, không cần đăng ký. Máy chủ luôn kiểm tra lại mọi nước đi.</footer>
+<footer class="foot"><a href="/co-tuong">Cờ tướng</a> · <a href="/co-up">Cờ úp</a> · <a href="/co-vua">Cờ vua</a> · <a href="/co-tu-lenh">Cờ tư lệnh</a> · <a href="/co-vay">Cờ vây</a> · <a href="/caro">Caro</a> — miễn phí, không cần đăng ký. Máy chủ luôn kiểm tra lại mọi nước đi.</footer>
 
-<script src="xiangqi.js"></script>
-<script src="chess.js"></script>
-<script src="commander.js"></script>
+<script src="games/xiangqi.js"></script>
+<script src="games/chess.js"></script>
+<script src="games/commander.js"></script>
+<script src="games/go.js"></script>
+<script src="games/gomoku.js"></script>
+<script src="games/registry.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

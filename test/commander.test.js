@@ -1,16 +1,19 @@
 // Kiểm thử luật Cờ tư lệnh. Các kết quả mong đợi được tính tay từ luật (xem đầu public/commander.js),
 // trong đó nhiều ví dụ lấy thẳng từ trang hướng dẫn https://commanderchess.app/cach-choi.
 const assert = require('assert');
-const C = require('../public/commander.js');
+const C = require('../public/games/commander.js');
+// File này kiểm thử bộ luật NÂNG CAO (chở quân, anh hùng, luật phòng không mở rộng), bật bằng cấu hình.
+// Bộ luật mặc định theo tài liệu dự án được kiểm thử trong test/commander-default.test.js.
+const FULL = { advanced: true, airExtras: true };
 const S = C.sqOf, N = C.sqName;
 const AB = { TL: C.COMMANDER, B: C.INFANTRY, T: C.TANK, D: C.MILITIA, C: C.ENGINEER, P: C.ARTILLERY, CX: C.ANTI_AIR, L: C.MISSILE, K: C.AIR_FORCE, H: C.NAVY, S: C.HEADQUARTERS };
 // Dựng thế cờ: 'R T e4' (Đỏ, Xe tăng, e4), 'X K* d4' (Xanh, Không quân anh hùng), 'R T+B e4' (xe tăng chở bộ binh).
-function setup(side, items) {
+function setup(side, items, cfg) {
   return C.Game.fromSetup(items.map((it) => {
     const [col, what, sq] = it.split(' ');
     const ps = what.split('+');
     return { sq, stack: ps.map((p) => AB[p.replace('*', '')] | (col === 'R' ? C.RED : C.BLUE)), heroic: ps.map((p) => p.endsWith('*')) };
-  }), side);
+  }), side, cfg || FULL);
 }
 const sorted = (a) => a.slice().sort();
 // Tên các ô đến của quân ở `from` (mọi extra, hoặc chỉ các nước có extra cho trước).
@@ -49,7 +52,7 @@ assert.deepStrictEqual(C.bridges.map((x) => [N(x.a), N(x.b)]), [['f7', 'f6'], ['
 assert.strictEqual(C.terrain(-1), null); assert.strictEqual(C.terrain(132), null);
 
 /* ---------- Thế xuất phát ---------- */
-let g = new C.Game();
+let g = new C.Game(FULL);
 assert.strictEqual(g.turn(), 'red'); assert.strictEqual(g.result, null); assert.deepStrictEqual(g.moves, []); assert.deepStrictEqual(g.captured, []);
 assert.strictEqual(g.inCheck(), false);
 let cells = g.cells();
@@ -337,17 +340,17 @@ g = setup('red', ['R T j10', 'R B k10', 'X TL k12', 'X S j12', 'R TL e1']);
 assert.ok(play(g, 'e1', 'd1'));
 assert.strictEqual(g.inCheck(), false); assert.deepStrictEqual(g.result, { winner: 'red', reason: 'stalemate' });
 // lặp thế 3 lần
-g = new C.Game();
+g = new C.Game(FULL);
 for (const [a, b] of [['g1', 'g2'], ['g12', 'g11'], ['g2', 'g1'], ['g11', 'g12'], ['g1', 'g2'], ['g12', 'g11'], ['g2', 'g1']]) { assert.ok(play(g, a, b)); assert.strictEqual(g.result, null); }
 assert.ok(play(g, 'g11', 'g12')); assert.deepStrictEqual(g.result, { winner: null, reason: 'repetition' });
-// 100 nước-đơn không ăn quân (đặt sẵn bộ đếm ở 99 rồi đi một nước thường)
-g = new C.Game(); g.pos.half = 99;
+// 60 nước mỗi bên = 120 nước-đơn không ăn quân (đặt sẵn bộ đếm ở 119 rồi đi một nước thường)
+g = new C.Game(FULL); g.pos.half = 119;
 assert.ok(play(g, 'g1', 'g2')); assert.deepStrictEqual(g.result, { winner: null, reason: 'fifty' });
-g = setup('red', ['R B f5', 'X B f6', 'R TL c1', 'X TL k12']); g.pos.half = 99;
+g = setup('red', ['R B f5', 'X B f6', 'R TL c1', 'X TL k12']); g.pos.half = 119;
 assert.ok(play(g, 'f5', 'f6')); assert.strictEqual(g.result, null, 'ăn quân thì đếm lại từ đầu'); assert.strictEqual(g.pos.half, 0);
 
 /* ---------- Nước sai và dữ liệu hỏng ---------- */
-g = new C.Game();
+g = new C.Game(FULL);
 const k0 = C.keyOf(g.pos);
 for (const bad of [[S('g1'), S('g3')], [S('g12'), S('g11')], [S('f2'), S('f3')], [S('c5'), S('b5')], [S('e5'), S('e6')], [-1, 5], [5, 132], [0, 0],
   [1.5, 2], ['115', '104'], [NaN, 3], [null, null], [undefined, undefined], [{}, []], [Infinity, 1], [S('g1'), S('g2'), 1], [S('g1'), S('g2'), -1],
@@ -363,7 +366,7 @@ assert.strictEqual(C.Game.replay([1, 2, 3]).moves.length, 0); assert.strictEqual
 assert.strictEqual(C.Game.replay([g.moves[0], -5, 'x']).moves.length, 1);
 
 /* ---------- Ký hiệu ---------- */
-g = new C.Game();
+g = new C.Game(FULL);
 const find = (gm, a, b, ex) => gm.legal().find((m) => C.mfrom(m) === S(a) && C.mto(m) === S(b) && C.mextra(m) === (ex || 0));
 assert.strictEqual(C.notation(g, find(g, 'f4', 'f6')), 'T f4-f6');
 assert.strictEqual(C.notation(g, find(g, 'g5', 'f4')), 'D g5+f4');
@@ -387,7 +390,7 @@ function walk(pos, d, legalOnly) {
   }
   return n;
 }
-g = new C.Game();
+g = new C.Game(FULL);
 const n1 = walk(g.pos, 1, true), n2 = walk(g.pos, 2, true), n3 = walk(g.pos, 3, false);
 assert.strictEqual(n1, g.legal().length);
 // Đếm tay nước đầu của Đỏ: Bộ binh c5 2, k5 2; Công binh d5 3, j5 3; Dân quân 8; Hải quân c4 10, b2 11; Cao xạ 3 + 3;
@@ -397,7 +400,7 @@ assert.strictEqual(n1, 114);
 // bước vào tầm bắn của nó: B c5-c6 (pháo hạm 3 bước dọc bờ), D g5-f6 và T f4-f6 (pháo hạm 3 bước chéo), H c4+c5 (tàu cách 4 bước).
 assert.strictEqual(n2, 114 * 114 + 4);
 assert.ok(n3 > n2);
-assert.strictEqual(C.keyOf(g.pos), C.keyOf(new C.Game().pos));
+assert.strictEqual(C.keyOf(g.pos), C.keyOf(new C.Game(FULL).pos));
 // cả trên thế cờ có chồng quân, phòng không, anh hùng, cảm tử, cháy máy bay
 g = setup('red', ['R TL c1', 'X TL k12', 'R H+K+T b5', 'R K* d4', 'R K g4', 'X CX d6', 'X L h7', 'X C+P e8', 'X H b9', 'X T+B i10', 'R P f5', 'R T i9', 'X K j6', 'R CX i5', 'X S j12', 'R D j9']);
 // độ sâu 2 trên nước hợp lệ + độ sâu 3 trên mọi nước giả-hợp-lệ (tập lớn hơn: gồm cả nước để mất Tư lệnh)
@@ -414,11 +417,11 @@ assert.ok(g.play(r.from, r.to, r.extra)); assert.deepStrictEqual(g.result, { win
 assert.strictEqual(C.search(g, { timeMs: 50 }), null, 'ván đã xong thì không còn nước');
 g = setup('black', ['X T e9', 'R TL e7', 'X TL k12', 'R T k10']);
 r = C.search(g, { timeMs: 500, maxDepth: 2 }); assert.ok(g.play(r.from, r.to, r.extra)); assert.strictEqual(g.result.reason, 'commander_captured');
-r = C.search(new C.Game(), { timeMs: 1, maxDepth: 9 }); // gần như hết giờ ngay vẫn phải ra nước hợp lệ
-assert.ok(new C.Game().play(r.from, r.to, r.extra));
+r = C.search(new C.Game(FULL), { timeMs: 1, maxDepth: 9 }); // gần như hết giờ ngay vẫn phải ra nước hợp lệ
+assert.ok(new C.Game(FULL).play(r.from, r.to, r.extra));
 for (const k of ['from', 'to', 'extra', 'score', 'depth', 'nodes']) assert.strictEqual(typeof r[k], 'number', k);
 // tự đấu 100 nước-đơn: mọi nước máy trả về đều được play() chấp nhận; replay cho ra đúng thế cờ
-g = new C.Game();
+g = new C.Game(FULL);
 let plies = 0;
 const legalSeen = new Set();
 for (let i = 0; i < 100 && !g.result; i++) {
@@ -435,14 +438,14 @@ for (let i = 0; i < 100 && !g.result; i++) {
   plies++;
 }
 assert.ok(plies === 100 || g.result);
-let g2 = C.Game.replay(g.moves);
+let g2 = C.Game.replay(g.moves, FULL);
 assert.strictEqual(C.keyOf(g2.pos), C.keyOf(g.pos)); assert.deepStrictEqual(g2.cells(), g.cells());
 assert.deepStrictEqual(g2.moves, g.moves); assert.deepStrictEqual(g2.captured, g.captured); assert.deepStrictEqual(g2.result, g.result);
 assert.strictEqual(g2.turn(), g.turn());
 // ván ngẫu nhiên (đi cả các nước tách chồng/ăn tại chỗ/cảm tử): replay vẫn khớp, số quân bảo toàn
 let rnd = 12345; const rand = (n) => { rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; return rnd % n; };
 for (let game = 0; game < 6; game++) {
-  g = new C.Game();
+  g = new C.Game(FULL);
   for (let i = 0; i < 150 && !g.result; i++) {
     const L = g.legal(), caps = L.filter((m) => C.mextra(m) !== 0);
     const m = caps.length && rand(3) === 0 ? caps[rand(caps.length)] : L[rand(L.length)];
@@ -456,10 +459,10 @@ for (let game = 0; game < 6; game++) {
       assert.ok(C.ptype(c.stack[0]) === C.NAVY ? C.navyOk(c.sq) : C.landOk(c.sq), 'đúng địa hình');
     }
   }
-  g2 = C.Game.replay(g.moves);
+  g2 = C.Game.replay(g.moves, FULL);
   assert.strictEqual(C.keyOf(g2.pos), C.keyOf(g.pos)); assert.deepStrictEqual(g2.result, g.result); assert.deepStrictEqual(g2.captured, g.captured);
 }
 assert.ok(legalSeen.has(0) && legalSeen.has(C.STAY) && [1, 2, 4].some((x) => legalSeen.has(x)), 'các ván thử có đủ loại nước');
-r = C.search(new C.Game(), { timeMs: 1500, maxDepth: 6 });
+r = C.search(new C.Game(FULL), { timeMs: 1500, maxDepth: 6 });
 console.log('máy cờ tư lệnh: depth', r.depth, 'nodes', r.nodes);
 console.log('commander OK');

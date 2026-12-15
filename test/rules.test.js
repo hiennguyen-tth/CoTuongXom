@@ -1,6 +1,6 @@
 // Kiểm thử luật: perft so với số chuẩn đã công bố, và vài thế cờ đặc biệt.
 const assert = require('assert');
-const X = require('../public/xiangqi.js');
+const X = require('../public/games/xiangqi.js');
 function perft(b, side, d) {
   if (d === 0) return 1;
   let n = 0;

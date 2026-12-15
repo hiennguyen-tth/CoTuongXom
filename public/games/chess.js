@@ -156,7 +156,17 @@
   function keyOf(pos) {
     let s = '';
     for (let i = 0; i < 64; i++) s += String.fromCharCode(48 + pos.b[i]);
-    return s + (pos.side ? 'b' : 'w') + pos.castle + ',' + pos.ep;
+    // FIDE 9.2.2: ô bắt tốt qua đường chỉ làm thế cờ khác đi khi THỰC SỰ có nước bắt qua đường hợp lệ
+    return s + (pos.side ? 'b' : 'w') + pos.castle + ',' + (pos.ep >= 0 && epPossible(pos) ? pos.ep : -1);
+  }
+  function epPossible(pos) {
+    for (const m of gen(pos, true)) {
+      if (mflag(m) !== 1) continue;
+      const u = make(pos, m), ok = !inCheck(pos, pos.side ^ 8);
+      undo(pos, m, u);
+      if (ok) return true;
+    }
+    return false;
   }
   const sqName = (s) => 'abcdefgh'[s & 7] + (8 - (s >> 3));
   const PL = ['', 'K', 'Q', 'R', 'B', 'N', ''];
@@ -178,12 +188,15 @@
       this.count = new Map([[k, 1]]);
       this.result = null;
       this.lastCapture = 0;
+      this.fen0 = fen || START;
+      this.redoStack = [];
     }
     get side() { return this.pos.side; }
     turn() { return this.pos.side === WHITE ? 'red' : 'black'; } // 'red' = bên đi trước (Trắng)
     legal() { return this.result ? [] : legalMoves(this.pos); }
     inCheck() { return inCheck(this.pos, this.pos.side); }
-    play(from, to, promo) {
+    play(from, to, promo) { const ok = this._play(from, to, promo); if (ok) this.redoStack = []; return ok; }
+    _play(from, to, promo) {
       if (this.result) return false;
       if (!Number.isInteger(from) || !Number.isInteger(to)) return false;
       const cands = legalMoves(this.pos).filter((m) => mfrom(m) === from && mto(m) === to);
@@ -200,21 +213,76 @@
       if (u.cap) this.captured.push(u.cap);
       const k = keyOf(this.pos), cnt = (this.count.get(k) || 0) + 1;
       this.count.set(k, cnt);
+      // Thứ tự theo FIDE: chiếu hết / hết nước trước (9.6: nước cuối là chiếu hết thì chiếu hết thắng),
+      // rồi các luật hoà TỰ ĐỘNG: lặp 5 lần (9.6.1), 75 nước (9.6.2), thế chết (5.2.2).
+      // Lặp 3 lần và 50 nước chỉ cho QUYỀN yêu cầu hoà (9.2, 9.3): xem canClaimDraw() / claimDraw().
       if (legalMoves(this.pos).length === 0) {
         this.result = this.inCheck() ? { winner: mover === WHITE ? 'red' : 'black', reason: 'checkmate' } : { winner: null, reason: 'stalemate_draw' };
-      } else if (cnt >= 3) this.result = { winner: null, reason: 'repetition' };
-      else if (this.pos.half >= 100) this.result = { winner: null, reason: 'fifty_chess' };
+      } else if (cnt >= 5) this.result = { winner: null, reason: 'repetition5' };
+      else if (this.pos.half >= 150) this.result = { winner: null, reason: 'fifty75' };
       else if (this.insufficient()) this.result = { winner: null, reason: 'material' };
       return true;
     }
+    // Không bên nào chiếu hết được bằng bất kỳ chuỗi nước hợp lệ nào (FIDE 5.2.2), các trường hợp đã biết:
+    // Vua đấu Vua; Vua + một quân nhẹ đấu Vua; mọi Tượng còn lại (của cả hai bên) cùng màu ô, không còn quân nào khác.
     insufficient() {
-      let minors = 0;
-      for (const p of this.b) { const t = p & 7; if (t === Q || t === R || t === P) return false; if (t === B || t === N) minors++; }
-      return minors <= 1;
+      let minors = 0, knights = 0, light = 0, dark = 0;
+      for (let s = 0; s < 64; s++) {
+        const t = this.b[s] & 7;
+        if (t === Q || t === R || t === P) return false;
+        if (t === N) { minors++; knights++; }
+        if (t === B) { minors++; if (((s >> 3) + (s & 7)) % 2) dark++; else light++; }
+      }
+      if (minors <= 1) return true;
+      return knights === 0 && (light === 0 || dark === 0);
     }
+    // Quyền yêu cầu hoà của bên đang tới lượt: 'repetition' (thế hiện tại đã xuất hiện >= 3 lần, FIDE 9.2)
+    // hoặc 'fifty_chess' (50 nước mỗi bên không ăn quân, không đi tốt, FIDE 9.3); null nếu không có quyền.
+    canClaimDraw() {
+      if (this.result) return null;
+      if ((this.count.get(keyOf(this.pos)) || 0) >= 3) return 'repetition';
+      if (this.pos.half >= 100) return 'fifty_chess';
+      return null;
+    }
+    claimDraw() {
+      const why = this.canClaimDraw();
+      if (!why) return false;
+      this.result = { winner: null, reason: why };
+      return true;
+    }
+    agreeDraw() { if (this.result) return false; this.result = { winner: null, reason: 'agreed' }; return true; }
+    resign(color) { if (this.result) return false; this.result = { winner: color === 'red' ? 'black' : 'red', reason: 'resign' }; return true; }
+    canUndo() { return this.moves.length > 0; }
+    canRedo() { return this.redoStack.length > 0; }
+    // Đi lại: dựng lại ván từ thế xuất phát nên khôi phục chính xác cả quyền nhập thành, bắt qua đường, đếm lặp, đếm 50 nước.
+    undo() {
+      if (!this.moves.length) return false;
+      const ms = this.moves.slice(0, -1), redo = this.redoStack.concat([this.moves[this.moves.length - 1]]);
+      const g = new Game(this.fen0);
+      for (const m of ms) g._play(mfrom(m), mto(m), mpromo(m));
+      Object.assign(this, g); this.redoStack = redo;
+      return true;
+    }
+    redo() {
+      if (!this.redoStack.length) return false;
+      const redo = this.redoStack.slice(), m = redo.pop();
+      if (!this._play(mfrom(m), mto(m), mpromo(m))) return false;
+      this.redoStack = redo;
+      return true;
+    }
+    getGameStatus() {
+      if (!this.result) return this.inCheck() ? 'CHECK' : 'PLAYING';
+      const r = this.result.reason;
+      if (r === 'checkmate') return 'CHECKMATE';
+      if (r === 'stalemate_draw') return 'STALEMATE';
+      if (r === 'resign') return 'RESIGNED';
+      return 'DRAW';
+    }
+    getWinner() { return this.result ? this.result.winner : null; }
     static replay(moves) {
       const g = new Game();
-      for (const m of moves) if (!g.play(mfrom(m), mto(m), mpromo(m))) break;
+      if (!Array.isArray(moves)) return g;
+      for (const m of moves) if (!Number.isInteger(m) || !g.play(mfrom(m), mto(m), mpromo(m))) break;
       return g;
     }
   }

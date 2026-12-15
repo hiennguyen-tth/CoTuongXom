@@ -25,9 +25,12 @@ const get = (p) => new Promise((res) => http.get('http://localhost:3977' + p, (r
 (async () => {
   await sleep(100);
   assert.strictEqual((await get('/healthz')).status, 200);
-  assert.strictEqual((await get('/xiangqi.js')).status, 200);
+  assert.strictEqual((await get('/games/xiangqi.js')).status, 200);
   assert.strictEqual((await get('/../server.js')).status, 404);
   assert.strictEqual((await get('/%2e%2e/package.json')).status, 404);
+  assert.strictEqual((await get('/games/../server.js')).status, 404);
+  assert.strictEqual((await get('/games/%2e%2e%2fserver.js')).status, 404);
+  assert.strictEqual((await get('/app.js')).status, 200);
   assert.strictEqual((await get('/%E0%A4%A')).status, 400);
 
   const a = await client('An'), b = await client('Bình'), w = await client('Khán giả');

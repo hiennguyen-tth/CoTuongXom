@@ -8,6 +8,18 @@
  *   [D] https://haiduongblog.wordpress.com/2012/06/11/tham-din/   (bản luật "phiên bản mới có bổ sung")
  *   [E] https://rulespal.com/commander-chess/rulebook
  *
+ * ============================== CẤU HÌNH (15/12/2026) ==============================
+ * Mặc định (new Game() hoặc new Game({})) theo tài liệu dự án "AUDIT & IMPLEMENT GAME RULE ENGINES", bản đầu:
+ *   - KHÔNG chở quân, xếp chồng, quân anh hùng (bật bằng {advanced: true}).
+ *   - Phòng không: máy bay không HẠ CÁNH trong vùng; ăn mục tiêu nằm trong vùng = đổi 1 lấy 1; bay xuyên vùng được.
+ *     Vùng phòng không của CHÍNH quân bị tấn công không tính (chủ dự án chọn 15/12/2026), nên Không quân ăn tàu
+ *     ngoài biển là ném bom rồi về chỗ cũ, trừ khi con tàu đó nằm trong vùng của quân phòng không KHÁC.
+ *   - Không quân ăn quân trên bộ thì chiếm chỗ; chỉ ăn tại chỗ khi mục tiêu ở biển (cột a, b).
+ *   - Các luật "cấm bay xuyên vùng", "máy bay đứng trong vùng hết lượt thì cháy", "Không quân ăn tại chỗ trên bộ"
+ *     chỉ bật bằng {airExtras: true}.
+ *   - Hoà: lặp thế 3 lần; 60 nước mỗi bên (120 nước-đơn) không ăn quân; quá 200 nước mỗi bên (400 nước-đơn).
+ * Phần mô tả bên dưới là toàn bộ luật khi bật {advanced: true, airExtras: true}.
+ *
  * ============================== RULES IMPLEMENTED ==============================
  * BÀN CỜ [A]: 11 cột (a–k) x 12 hàng (1–12), quân đứng trên giao điểm. Cột a, b là biển; cột c là bờ biển
  *   (cả tàu lẫn quân bộ đứng được); sông nằm GIỮA hàng 6 và hàng 7; hai ngầm ở cột f và cột h; bốn điểm
@@ -52,7 +64,8 @@
  * CHIẾU [A][B]: bắt buộc chống chiếu (nước đi để Tư lệnh mình bị ăn là không hợp lệ).
  * KẾT THÚC: 'checkmate' (bị chiếu, hết nước – bên chiếu thắng); 'stalemate' (không bị chiếu nhưng hết nước:
  *   bên hết nước THUA [B][C]); 'commander_captured' (Tư lệnh bị ăn – chỉ xảy ra với thế cờ dựng tay);
- *   hoà: 'repetition' (lặp thế 3 lần), 'fifty' (100 nước-đơn liên tiếp không ăn quân) [A].
+ *   hoà: 'repetition' (lặp thế 3 lần), 'fifty' (120 nước-đơn liên tiếp không ăn quân, theo tài liệu dự án),
+ *   'move_limit' (quá 400 nước-đơn).
  *
  * ======================= SIMPLIFIED OR NOT IMPLEMENTED =======================
  *  1. TRIỂN KHAI: luật thật cho các quân trong một chồng tách ra đi theo nhiều hướng TRONG CÙNG một lượt (ăn tới 3
@@ -188,7 +201,16 @@
     put('c5 k5', INFANTRY); put('d5 j5', ENGINEER); put('g5', MILITIA);
     return b;
   }
-  function newPos(b, side) { return { b, side, half: 0, z0: null, z8: null }; }
+  // Cấu hình luật. Mặc định theo tài liệu dự án (bản đầu): không chở quân/xếp chồng/anh hùng,
+  // phòng không chỉ cấm HẠ CÁNH trong vùng, Không quân chỉ "ném bom về chỗ cũ" khi ăn tàu ngoài biển.
+  //   advanced: true  -> bật chở quân, xếp chồng, quân anh hùng.
+  //   airExtras: true -> bật thêm: cấm bay xuyên vùng phòng không, máy bay đứng trong vùng hết lượt thì cháy,
+  //                      Không quân được chọn ăn tại chỗ khi ăn quân trên bộ.
+  const DEFAULT_CONFIG = { advanced: false, airExtras: false };
+  function normConfig(c) { c = c || {}; return { advanced: c.advanced === true, airExtras: c.airExtras === true }; }
+  const NO_PROGRESS_PLIES = 120; // 60 nước mỗi bên không ăn quân -> hoà
+  const MAX_PLIES = 400;         // quá 200 nước mỗi bên -> hoà
+  function newPos(b, side, cfg) { cfg = normConfig(cfg); return { b, side, half: 0, z0: null, z8: null, adv: cfg.advanced, airx: cfg.airExtras }; }
   function cmdSq(pos, color) {
     const b = pos.b, want = COMMANDER | color;
     for (let s = 0; s < NSQ; s++) {
@@ -205,6 +227,8 @@
     let z = def ? pos.z8 : pos.z0;
     if (z) return z;
     z = new Int32Array(NSQ);
+    const own = new Int32Array(NSQ); // own[sq] = các bit vùng do chính quân đứng ở ô sq tạo ra
+    z.own = own;
     const b = pos.b; let id = 0;
     for (let s = 0; s < NSQ; s++) {
       const x = b[s];
@@ -215,6 +239,7 @@
         if (!rad) continue;
         rad += p & 1;
         const bit = 1 << id++, r0 = (s / COLS) | 0, c0 = s % COLS, r2 = rad * rad;
+        own[s] |= bit;
         for (let dr = -rad; dr <= rad; dr++) {
           const r = r0 + dr; if (r < 0 || r >= ROWS) continue;
           for (let dc = -rad; dc <= rad; dc++) {
@@ -279,9 +304,22 @@
           let zt = 0;
           if (zn) { zt = zn[t]; zacc |= zt; zmove |= zt & ~z0; }
           if (tgt >= 0 && t !== tgt) continue;
+          if (!pos.airx) {
+            // Theo tài liệu: chỉ xét ô đến. Không hạ cánh trong vùng phòng không; ăn mục tiêu trong vùng = đổi 1 lấy 1;
+            // ăn quân ngoài biển (cột a, b) thì ném bom rồi về chỗ cũ.
+            if (!x) { if (zt === 0 && c >= 2) out.push(base | t << 8); }
+            else if ((x[0] & 8) === color) {
+              if (pos.adv && zt === 0) { const u = validStack(x.concat(group)); if (u && standOk(u[0], t)) out.push(base | t << 8); }
+            } else if ((zt & ~(zn ? zn.own[t] : 0)) === 0) {
+              // vùng phòng không của CHÍNH quân bị tấn công không bắn máy bay (quyết định của chủ dự án, 15/12/2026)
+              if (c >= 2) out.push(base | t << 8);
+              else if (canStay) out.push(base | t << 8 | STAY << 16);
+            } else out.push(base | t << 8 | KAMIKAZE << 16);
+            continue;
+          }
           if (!x) { if (zmove === 0 && zt === 0 && c >= 2) out.push(base | t << 8); }
           else if ((x[0] & 8) === color) {
-            if (zmove === 0 && zt === 0) { const u = validStack(x.concat(group)); if (u && standOk(u[0], t)) out.push(base | t << 8); }
+            if (pos.adv && zmove === 0 && zt === 0) { const u = validStack(x.concat(group)); if (u && standOk(u[0], t)) out.push(base | t << 8); }
           } else if (zacc === 0) {
             if (c >= 2) { out.push(base | t << 8); if (canStay && (x[0] & 0xF0) !== AIR_FORCE) out.push(base | t << 8 | STAY << 16); }
             else if (canStay) out.push(base | t << 8 | STAY << 16);
@@ -304,7 +342,7 @@
             else if (tgt < 0) out.push(base | t << 8);
           }
         } else if ((x[0] & 8) === color) {
-          if (tgt < 0 && i <= mR && clear && terr && !crossBad && !seen) {
+          if (pos.adv && tgt < 0 && i <= mR && clear && terr && !crossBad && !seen) {
             const u = validStack(x.concat(group));
             if (u && standOk(u[0], t)) out.push(base | t << 8);
           }
@@ -388,8 +426,8 @@
       set(t, x ? validStack(x.concat(g)) : g);
     }
     pos.z0 = pos.z8 = null;
-    // phong anh hùng: mọi quân của bên vừa đi đang chiếu Tư lệnh địch
-    const opp = side ^ 8, ek = cmdSq(pos, opp);
+    // phong anh hùng (chỉ khi bật luật nâng cao): mọi quân của bên vừa đi đang chiếu Tư lệnh địch
+    const opp = side ^ 8, ek = pos.adv ? cmdSq(pos, opp) : -1;
     if (ek >= 0) {
       const att = attackers(pos, ek, side, []);
       for (let i = 0; i < att.length; i++) {
@@ -403,7 +441,7 @@
     }
     // máy bay còn nằm trong vùng phòng không địch khi hết lượt mình thì cháy
     let zn = null;
-    for (let q = 0; q < NSQ; q++) {
+    if (pos.airx) for (let q = 0; q < NSQ; q++) {
       const c = b[q];
       if (!c || (c[0] & 0xF9) !== (AIR_FORCE | side)) continue;
       if (!zn) zn = zones(pos, opp);
@@ -475,17 +513,19 @@
   }
 
   class Game {
-    constructor() { this._init(newPos(startBoard(), RED)); }
+    constructor(config) { this._init(newPos(startBoard(), RED, config)); }
     _init(pos) {
       this.pos = pos; this.b = pos.b;
-      this.moves = []; this.captured = [];
+      this.config = { advanced: pos.adv, airExtras: pos.airx };
+      this._start = { b: pos.b.slice(), side: pos.side }; // thế xuất phát, để đi lại chính xác cả với thế dựng tay
+      this.moves = []; this.captured = []; this.redoStack = [];
       this.count = new Map([[keyOf(pos), 1]]);
       this.result = null; this.lastCapture = 0;
       return this;
     }
     // Dựng thế cờ (cho kiểm thử/bài tập). list: [{sq, stack:[quân...], heroic:[bool...]}] như cells(), hoặc
     // {sq, piece, heroic}; sq có thể là số hoặc tên ô ('e4'). side: 'red' | 'black' | RED | BLUE. Ném lỗi nếu sai.
-    static fromSetup(list, side) {
+    static fromSetup(list, side, config) {
       const b = new Array(NSQ).fill(0);
       for (const it of list) {
         const s = typeof it.sq === 'string' ? sqOf(it.sq) : it.sq;
@@ -498,10 +538,11 @@
         });
         const v = validStack(raw);
         if (!v || !standOk(v[0], s)) throw new Error('chồng quân không hợp lệ ở ' + sqName(s));
+        if (!(config && config.advanced) && (v.length > 1 || raw.some((p) => p & HERO))) throw new Error('chồng quân/anh hùng cần config.advanced ở ' + sqName(s));
         b[s] = v;
       }
       const g = Object.create(Game.prototype);
-      return g._init(newPos(b, side === 'black' || side === BLUE ? BLUE : RED));
+      return g._init(newPos(b, side === 'black' || side === BLUE ? BLUE : RED, config));
     }
     get side() { return this.pos.side; }
     turn() { return this.pos.side === RED ? 'red' : 'black'; } // 'red' = Đỏ (đi trước), 'black' = Xanh
@@ -516,7 +557,8 @@
       return out;
     }
     // extra bỏ trống hoặc 0: lấy lựa chọn mặc định (extra nhỏ nhất) của cặp from/to; khác 0: phải khớp chính xác.
-    play(from, to, extra) {
+    play(from, to, extra) { const ok = this._play(from, to, extra); if (ok) this.redoStack = []; return ok; }
+    _play(from, to, extra) {
       if (this.result) return false;
       if (!onBoard(from) || !onBoard(to)) return false;
       if (extra === undefined || extra === null) extra = 0;
@@ -537,11 +579,39 @@
       if (u.cmd & 2) this.result = { winner: who, reason: 'commander_captured' };
       else if (legalMoves(this.pos).length === 0) this.result = { winner: who, reason: this.inCheck() ? 'checkmate' : 'stalemate' };
       else if (cnt >= 3) this.result = { winner: null, reason: 'repetition' };
-      else if (this.pos.half >= 100) this.result = { winner: null, reason: 'fifty' };
+      else if (this.pos.half >= NO_PROGRESS_PLIES) this.result = { winner: null, reason: 'fifty' };
+      else if (this.moves.length >= MAX_PLIES) this.result = { winner: null, reason: 'move_limit' };
       return true;
     }
-    static replay(moves) {
-      const g = new Game();
+    resign(color) { if (this.result) return false; this.result = { winner: color === 'red' ? 'black' : 'red', reason: 'resign' }; return true; }
+    // Đi lại / đi tiếp: dựng lại ván từ đầu nên trạng thái khôi phục chính xác (kể cả đếm lặp, số nước không ăn quân).
+    canUndo() { return this.moves.length > 0 && (!this.result || this.result.reason !== 'resign'); }
+    canRedo() { return this.redoStack.length > 0; }
+    undo() {
+      if (!this.canUndo()) return false;
+      const ms = this.moves.slice(0, -1), last = this.moves[this.moves.length - 1], redo = this.redoStack.concat([last]);
+      const g = Object.create(Game.prototype)._init(newPos(this._start.b.slice(), this._start.side, this.config));
+      for (const m of ms) g._play(mfrom(m), mto(m), mextra(m));
+      Object.assign(this, g); this.redoStack = redo;
+      return true;
+    }
+    redo() {
+      if (!this.redoStack.length) return false;
+      const redo = this.redoStack.slice(), m = redo.pop();
+      if (!this._play(mfrom(m), mto(m), mextra(m))) return false;
+      this.redoStack = redo;
+      return true;
+    }
+    getGameStatus() {
+      if (!this.result) return this.inCheck() ? 'CHECK' : 'PLAYING';
+      if (this.result.reason === 'resign') return 'RESIGNED';
+      if (this.result.reason === 'checkmate' || this.result.reason === 'commander_captured') return 'CHECKMATE';
+      if (this.result.reason === 'stalemate') return 'STALEMATE';
+      return 'DRAW';
+    }
+    getWinner() { return this.result ? this.result.winner : null; }
+    static replay(moves, config) {
+      const g = new Game(config);
       if (!Array.isArray(moves)) return g;
       for (const m of moves) {
         if (!Number.isInteger(m) || m < 0) break;
@@ -584,7 +654,7 @@
     opt = opt || {};
     if (!game || !game.pos || game.result) return null;
     const src = game.pos;
-    const pos = { b: src.b.slice(), side: src.side, half: src.half, z0: null, z8: null }; // các ô là mảng bất biến nên chép nông là đủ
+    const pos = { b: src.b.slice(), side: src.side, half: src.half, z0: null, z8: null, adv: src.adv, airx: src.airx }; // các ô là mảng bất biến nên chép nông là đủ
     const deadline = Date.now() + (opt.timeMs || 1000), maxDepth = opt.maxDepth || 3, noise = opt.noise || 0;
     const hist = new Int32Array(NSQ * NSQ), killers = [], TIMEOUT = {};
     let nodes = 0;
@@ -617,7 +687,7 @@
     function nm(depth, alpha, beta, ply) {
       if (depth <= 0) return qs(alpha, beta, ply, 3);
       tick();
-      if (pos.half >= 100) return 0;
+      if (pos.half >= NO_PROGRESS_PLIES) return 0;
       let best = -MATE + ply;
       for (const m of order(gen(pos), 0, ply)) {
         const u = make(pos, m);
@@ -665,6 +735,6 @@
     TYPES, TYPE_NAMES_VI, TYPE_ABBR, ptype, pcolor,
     RIVER_ROWS, COAST_COL, BRIDGE_COLS, bridges, terrain, navyOk, landOk, airZone, sqName, sqOf,
     mfrom, mto, mextra, mk, validStack, gen, legalMoves, make, undo, inCheck, attacked, keyOf,
-    notation, extras, Game, search, evaluate,
+    notation, extras, Game, search, evaluate, DEFAULT_CONFIG, NO_PROGRESS_PLIES, MAX_PLIES,
   };
 });

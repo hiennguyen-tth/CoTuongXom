@@ -147,3 +147,29 @@ h1 { margin: 0 0 12px; font: 600 26px Georgia, "Times New Roman", serif; }
 .badge { fill: #1d1712; stroke: none; } .badge-t { font: 700 20px system-ui, sans-serif !important; fill: #fff !important; text-anchor: middle; dominant-baseline: central; }
 .tr-band { fill: #8fc4e6; } .tr-bridge { fill: #b08a55; }
 .legend { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; }
+/* ---- tuỳ chọn luật ---- */
+.opts { margin-top: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.opts .field { margin: 6px 0; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text); cursor: pointer; }
+.num { width: 90px; }
+.about a, .foot a { color: inherit; text-decoration: underline; text-decoration-color: #fff3; text-underline-offset: 2px; }
+.about a:hover, .foot a:hover { color: var(--gold); }
+/* ---- cờ vây ---- */
+.board-wrap.b-go { background: #dcb35c; padding: 1.4%; box-shadow: 0 10px 30px #0008, inset 0 0 0 2px #a67c3d; }
+.b-go .grid line { stroke: #3b2a1a; stroke-width: 2.5; }
+.star { fill: #3b2a1a; }
+.stone.b { fill: #1b1814; } .stone.w { fill: #f7f3ea; stroke: #6d6253; stroke-width: 2; }
+.stone.dead { opacity: .38; }
+.last-dot { fill: #e2483a; }
+.terr.b { fill: #1b1814; } .terr.w { fill: #f7f3ea; stroke: #6d6253; stroke-width: 1.5; }
+.ghost { opacity: .35; pointer-events: none; }
+/* ---- caro ---- */
+.board-wrap.b-gomoku { background: #f3ead6; padding: 1.2%; box-shadow: 0 10px 30px #0008, inset 0 0 0 2px #c7b48b; }
+.b-gomoku .grid line { stroke: #b5a27a; stroke-width: 2; }
+.mark-x { stroke: #c62f22; stroke-width: 11; stroke-linecap: round; fill: none; }
+.mark-o { stroke: #1f5fbf; stroke-width: 10; fill: none; }
+.renju .mark-x { stroke: none; } .renju .stoneX { fill: #1b1814; } .renju .stoneO { fill: #fbf7ee; stroke: #6d6253; stroke-width: 2; }
+.win-cell { fill: #f6d55c88; }
+.forbid { stroke: #c62f22; stroke-width: 6; }
+.cell-last { fill: #4fa3e333; }
+.score-box { margin-top: 10px; font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }

@@ -1,5 +1,7 @@
 # Kế hoạch giới thiệu & SEO — Cờ Online
 
+> **Cập nhật 15/12/2026:** trang đã chạy tại https://co-tuong-online-sbl7.onrender.com. UptimeRobot ping `/healthz` mỗi 5 phút nên server không ngủ (rủi ro A ở mục 3.1 đã xử lý; Render cho phép, chỉ cần giữ một dịch vụ Free). Đã có trang riêng cho từng trò, sitemap 7 URL, canonical, noindex cho link phòng. Đã đăng: Foundplay; đã mở PR #15 vào awesome-xiangqi.
+
 Tra cứu ngày 14/12/2026. Mọi quy định bên dưới đều kèm URL trang đã đọc. Chỗ nào ghi **"chưa xác minh được"** nghĩa là không đọc được trang gốc trong lần tra cứu này — phải tự mở trang đó đọc trước khi đăng.
 
 **Lưu ý lớn về Reddit:** công cụ tra cứu bị reddit.com chặn, nên **toàn bộ nội quy subreddit đều chưa xác minh được**. Cột "quy định" của các dòng Reddit chỉ ghi URL trang nội quy để bạn tự đọc (mất 1 phút mỗi sub). Quy tắc chung của Reddit (theo bài tổng hợp <https://redship.io/blog/reddit-self-promotion-rules>): tài khoản chỉ đăng sản phẩm của mình dễ bị coi là spam; nên có hoạt động bình thường trước, và đừng để quá ~10% bài là tự giới thiệu.
@@ -77,9 +79,9 @@ Thay `{LINK}` bằng địa chỉ trang. Trước khi đăng: mở trang để �
 > - Tạo phòng rồi gửi link mời bạn vào đấu; người khác vào xem được
 > - Có đồng hồ và khung trò chuyện trong phòng
 > - Không cần tài khoản, không cài đặt, miễn phí
-> - Ngoài ra còn có cờ vua và cờ tư lệnh
+> - Ngoài ra còn có cờ vua, cờ tư lệnh, cờ vây và caro
 >
-> Nói trước cho thật: đây là dự án cá nhân mới làm, chạy trên máy chủ miễn phí. Nếu lâu không có ai vào thì lần mở đầu tiên phải chờ khoảng 1 phút để máy chủ "thức dậy". Phòng đấu chỉ lưu trong bộ nhớ, nên máy chủ khởi động lại là mất ván đang chơi. Chưa có xếp hạng hay lưu ván.
+> Nói trước cho thật: đây là dự án cá nhân mới làm, chạy trên máy chủ miễn phí. Phòng đấu chỉ lưu trong bộ nhớ, nên máy chủ khởi động lại là mất ván đang chơi. Chưa có xếp hạng hay lưu ván.
 >
 > Rất mong anh em chơi thử và chỉ giúp chỗ nào sai luật, máy đi dở, hay giao diện khó dùng. Cảm ơn cả nhà!
 >
@@ -96,11 +98,11 @@ Thay `{LINK}` bằng địa chỉ trang. Trước khi đăng: mở trang để �
 > - Cờ vua với máy, 3 cấp độ
 > - Tạo phòng, gửi link là bạn bè vào đấu được ngay; có đồng hồ, trò chuyện, cho người xem
 > - Không cần tài khoản, miễn phí
-> - Có thêm cờ tướng, cờ úp và cờ tư lệnh nếu ai muốn thử
+> - Có thêm cờ tướng, cờ úp, cờ tư lệnh, cờ vây và caro nếu ai muốn thử
 >
 > Trang này không thay được Lichess hay Chess.com: không có xếp hạng, không có phân tích ván. Nó hợp cho việc rủ bạn bè, người thân làm một ván nhanh mà không ai phải lập tài khoản.
 >
-> Hạn chế: dự án mới, chạy máy chủ miễn phí — lâu không ai vào thì lần đầu phải chờ khoảng 1 phút; phòng lưu trong bộ nhớ nên máy chủ khởi động lại là mất ván.
+> Hạn chế: dự án mới, chạy máy chủ miễn phí; phòng lưu trong bộ nhớ nên máy chủ khởi động lại là mất ván.
 >
 > Mọi người thử giúp và cho mình biết lỗi hoặc điều cần cải thiện nhé. Cảm ơn!
 
@@ -115,23 +117,23 @@ Thay `{LINK}` bằng địa chỉ trang. Trước khi đăng: mở trang để �
 > - Create a room and share the invite link to play a friend; others can join as spectators
 > - Clocks and in-room chat
 > - No account, free
-> - It also has chess and Commander Chess (cờ tư lệnh, a Vietnamese variant)
+> - It also has chess, Commander Chess (cờ tư lệnh, a Vietnamese variant), Go and gomoku/renju
 >
-> Things you should know: the interface is in Vietnamese (the board itself needs no translation). It is a new one-person project on free hosting, so if nobody has visited for a while the first load takes about a minute while the server wakes up. Rooms are kept in memory, so a server restart ends games in progress. There are no ratings or saved games.
+> Things you should know: the interface is in Vietnamese (the board itself needs no translation). It is a new one-person project on free hosting. Rooms are kept in memory, so a server restart ends games in progress. There are no ratings or saved games.
 >
 > I would appreciate bug reports, especially rule mistakes (repetition and perpetual check/chase handling, jieqi reveal rules) and how the computer plays. Thanks for taking a look.
 
 ### (d) English — "Show" post cho cộng đồng indie / web-dev
 
-Tiêu đề (HN): `Show HN: Browser xiangqi, hidden xiangqi, chess and Commander Chess, no signup`
+Tiêu đề (HN): `Show HN: Xiangqi, jieqi, chess, Commander Chess, Go and renju in the browser, no signup`
 
-> I built a small site for playing four board games in the browser: xiangqi, jieqi (hidden xiangqi), chess and Commander Chess (a Vietnamese variant). {LINK}
+> I built a small site for playing board games in the browser: xiangqi, jieqi (hidden xiangqi), chess, Commander Chess (a Vietnamese variant), Go and gomoku/renju. {LINK}
 >
 > You can play the computer at three levels, or create a room and send the invite link to a friend. Rooms have clocks, chat and spectators. There is no signup and it is free.
 >
 > How it is built: plain HTML/CSS/JS with no build step, and a small Node server that holds rooms over WebSocket. The rules code is shared between browser and server, and the server re-validates every move.
 >
-> Limitations: the UI is in Vietnamese. It runs on a free hosting tier, so the first visit after idle takes about a minute to wake the server. Rooms live in memory on a single instance, so a restart drops games in progress, and it will not handle a large spike well.
+> Limitations: the UI is in Vietnamese. It runs on a free hosting tier. Rooms live in memory on a single instance, so a restart drops games in progress, and it will not handle a large spike well.
 >
 > I am looking for feedback on the rules implementation, the computer opponent, and the room flow.
 
@@ -139,13 +141,13 @@ Tiêu đề (HN): `Show HN: Browser xiangqi, hidden xiangqi, chess and Commander
 
 ### (e) Mô tả cho trang thư mục
 
-**1 câu (VI):** Chơi cờ tướng, cờ úp, cờ vua và cờ tư lệnh miễn phí trên trình duyệt, đấu với máy hoặc mời bạn bằng link, không cần đăng ký.
+**1 câu (VI):** Chơi cờ tướng, cờ úp, cờ vua, cờ tư lệnh, cờ vây và caro miễn phí trên trình duyệt, đấu với máy hoặc mời bạn bằng link, không cần đăng ký.
 
-**1 câu (EN):** Free browser site to play xiangqi, jieqi (hidden xiangqi), chess and Commander Chess against the computer or a friend via invite link, with no signup.
+**1 câu (EN):** Free browser site to play xiangqi, jieqi (hidden xiangqi), chess, Commander Chess, Go and gomoku against the computer or a friend via invite link, with no signup.
 
-**3 câu (VI):** Cờ Online là trang chơi cờ tướng, cờ úp, cờ vua và cờ tư lệnh ngay trên trình duyệt, miễn phí và không cần tài khoản. Bạn có thể đấu với máy ở 3 cấp độ, hoặc tạo phòng rồi gửi link mời bạn bè; phòng có đồng hồ, trò chuyện và cho người xem. Đây là dự án cá nhân nhỏ chạy máy chủ miễn phí, nên lần mở đầu tiên sau khi trang "ngủ" mất khoảng 1 phút.
+**3 câu (VI):** Cờ Online là trang chơi cờ tướng, cờ úp, cờ vua, cờ tư lệnh, cờ vây và caro ngay trên trình duyệt, miễn phí và không cần tài khoản. Bạn có thể đấu với máy ở 3 cấp độ, hoặc tạo phòng rồi gửi link mời bạn bè; phòng có đồng hồ, trò chuyện và cho người xem. Đây là dự án cá nhân nhỏ chạy máy chủ miễn phí.
 
-**3 câu (EN):** A small free site for playing xiangqi, jieqi (hidden xiangqi), chess and Commander Chess in the browser, with no account needed. Play the computer at three levels, or create a room and share the invite link; rooms have clocks, chat and spectators. It is a one-person project with a Vietnamese interface on free hosting, so the first load after idle takes about a minute.
+**3 câu (EN):** A small free site for playing xiangqi, jieqi (hidden xiangqi), chess, Commander Chess, Go and gomoku in the browser, with no account needed. Play the computer at three levels, or create a room and share the invite link; rooms have clocks, chat and spectators. It is a one-person project with a Vietnamese interface on free hosting.
 
 (AlternativeTo cấm chèn link/liên hệ trong mô tả — dùng nguyên bản trên, không thêm URL.)
 

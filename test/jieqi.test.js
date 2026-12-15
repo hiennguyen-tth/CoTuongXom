@@ -2,7 +2,7 @@
 process.env.PORT = 3978;
 const assert = require('assert');
 const WebSocket = require('ws');
-const X = require('../public/xiangqi.js');
+const X = require('../public/games/xiangqi.js');
 const sq = (r, c) => r * 9 + c;
 // Chia bài: mỗi bên đúng 15 quân úp, đủ bộ 2S 2T 2M 2X 2P 5B, Tướng không úp
 let n = 0;
