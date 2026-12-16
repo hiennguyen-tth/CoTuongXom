@@ -31,7 +31,7 @@ npm test
 
 1. Tạo repo GitHub và đẩy thư mục này lên.
 2. Vào https://dashboard.render.com → **New → Blueprint** → chọn repo. Render đọc `render.yaml` và tạo web service gói **Free**.
-3. Xong sẽ có địa chỉ dạng `https://co-tuong-online.onrender.com`.
+3. Xong sẽ có địa chỉ dạng `https://co-tuong-online-6w8z.onrender.com`.
 
 Giới hạn của gói Free cần biết:
 - Server ngủ sau 15 phút không có ai truy cập; người vào đầu tiên phải chờ khoảng 1 phút. Trong lúc đó trang chưa tải được (kể cả chơi với máy).
