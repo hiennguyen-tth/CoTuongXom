@@ -102,11 +102,14 @@ function renderPage(route, origin) {
 /* ---------- file tĩnh ---------- */
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon' };
+const REDIRECT_TO = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.REDIRECT_TO_ORIGIN || '') ? process.env.REDIRECT_TO_ORIGIN.replace(/\/$/, '') : '';
 const server = http.createServer((req, res) => {
   let p;
   const raw = req.url || '/', qs = raw.includes('?') ? raw.slice(raw.indexOf('?')) : '';
   try { p = decodeURIComponent(raw.split('?')[0]); } catch (e) { res.writeHead(400); return res.end('Bad request'); }
   if (p === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
+  // Service cũ: chuyển mọi trang sang địa chỉ mới (đặt REDIRECT_TO_ORIGIN trên Render)
+  if (REDIRECT_TO) { res.writeHead(301, { location: REDIRECT_TO + p + qs, 'cache-control': 'no-cache' }); return res.end(); }
   // robots.txt và sitemap.xml tạo theo tên miền đang chạy (để công cụ tìm kiếm thấy trang)
   const host = /^[a-z0-9.-]+(:\d+)?$/i.test(req.headers.host || '') ? req.headers.host : '';
   const origin = (process.env.SITE_URL || (host ? 'https://' + host : '')).replace(/\/$/, '');
@@ -405,7 +408,7 @@ const handlers = {
   lobby(ws) { send(ws, lobbyMsg()); },
 };
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048, verifyClient: () => !REDIRECT_TO });
 wss.on('connection', (ws) => {
   ws.c = { token: null, pid: null, name: 'Khách', room: null, tokens: 20, last: now(), lastChat: 0, alive: true };
   conns.add(ws);
