@@ -152,6 +152,14 @@ h1 { margin: 0 0 12px; font: 600 26px Georgia, "Times New Roman", serif; }
 .pc text.small { font: 700 30px system-ui, -apple-system, "Segoe UI", sans-serif; }
 .pc.blue circle { stroke: #1f5fbf; } .pc.blue text { fill: #1f5fbf; }
 .pc.hero circle.body { fill: #ffe9a8; }
+/* cờ tư lệnh: biểu tượng quân (cm-icons.js) mang màu phe; phần khoét lấy đúng màu nền quân */
+.pc.cm.red { color: #c0281a; } .pc.cm.blue { color: #1f5fbf; }
+.pc.cm .ico { pointer-events: none; }
+.pc.cm .cut { fill: #f6e7c4; } .pc.cm.sel .cut { fill: #fff6d6; } .pc.cm.hero .cut { fill: #ffe9a8; }
+.cmi { vertical-align: -4px; } .cmi .cut { fill: #1d1712; }
+.capglyph.k-commander { display: flex; flex-wrap: wrap; gap: 2px; }
+.legend .lgi { display: inline-flex; align-items: center; gap: 4px; margin: 0 12px 4px 0; white-space: nowrap; }
+.legend .lgn { display: block; }
 .badge { fill: #1d1712; stroke: none; } .badge-t { font: 700 20px system-ui, sans-serif !important; fill: #fff !important; text-anchor: middle; dominant-baseline: central; }
 .tr-band { fill: #8fc4e6; } .tr-bridge { fill: #b08a55; }
 .legend { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; }

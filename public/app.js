@@ -234,7 +234,12 @@
       for (const cell of g.cells()) {
         const [x, y] = px(cell.sq), top = cell.stack[0], red = !(top & 8);
         const cls = 'pc cm ' + (red ? 'red' : 'blue') + (cell.sq === S.sel ? ' sel' : '') + (cell.heroic && cell.heroic[0] ? ' hero' : '');
-        const grp = drawDisc(pieces, x, y, cls, CM.TYPE_ABBR[top & 0xF0] || '?', true);
+        const name = CM.TYPE_NAMES_VI[top & 0xF0] || '';
+        const grp = drawDisc(pieces, x, y, cls, window.CMIcons ? '' : (CM.TYPE_ABBR[top & 0xF0] || '?'), true);
+        if (window.CMIcons) {
+          el('title', {}, grp).textContent = name + (cell.stack.length > 1 ? ' chở ' + cell.stack.slice(1).map((q) => CM.TYPE_NAMES_VI[q & 0xF0]).join(', ') : '');
+          el('g', { class: 'ico', transform: 'scale(.9)' }, grp).innerHTML = CMIcons.svg(name);
+        }
         if (cell.stack.length > 1) {
           el('circle', { class: 'badge', cx: 30, cy: -30, r: 17 }, grp);
           el('text', { class: 'badge-t', x: 30, y: -29 }, grp).textContent = '+' + (cell.stack.length - 1);
@@ -677,7 +682,10 @@
       row.appendChild(lab);
       const mine = cap.filter((p) => (c === 'red') === !!(p & 8));
       const out = document.createElement('span'); out.className = 'capglyph ' + (c === 'red' ? 'second' : 'first') + ' k-' + S.type;
-      out.textContent = mine.length ? mine.map(glyph).join(S.type === 'commander' ? ' ' : '') : '—';
+      if (S.type === 'commander' && window.CMIcons && mine.length) {
+        const col = c === 'red' ? '#4f8cf0' : '#ff7a66'; // quân bị ăn thuộc phe kia
+        out.innerHTML = mine.map((p) => { const n = CM.TYPE_NAMES_VI[p & 0xF0]; return '<span title="' + n + '">' + CMIcons.html(n, col, 20) + '</span>'; }).join('');
+      } else out.textContent = mine.length ? mine.map(glyph).join(S.type === 'commander' ? ' ' : '') : '—';
       row.appendChild(out); box.appendChild(row);
     }
   }
@@ -687,7 +695,11 @@
     const ct = configText(S.type, S.game.config || S.config);
     $('#gameKind').textContent = KIND[S.type].label + (ct ? ' · ' + ct : '');
     const lg = $('#legend'); lg.hidden = S.type !== 'commander';
-    if (S.type === 'commander') lg.textContent = CM.TYPES.map((t) => CM.TYPE_ABBR[t] + ' ' + CM.TYPE_NAMES_VI[t]).join(' · ') + (S.game.config.advanced ? '. Số +1, +2 trên quân: đang chở thêm quân. Nền vàng: quân anh hùng.' : '.');
+    if (S.type === 'commander') {
+      const note = S.game.config.advanced ? ' Số +1, +2 trên quân: đang chở thêm quân. Nền vàng: quân anh hùng.' : '';
+      if (window.CMIcons) lg.innerHTML = CM.TYPES.map((t) => '<span class="lgi">' + CMIcons.html(CM.TYPE_NAMES_VI[t], '#e9dcc3', 20) + CM.TYPE_NAMES_VI[t] + '</span>').join('') + (note ? '<span class="lgn">' + note + '</span>' : '');
+      else lg.textContent = CM.TYPES.map((t) => CM.TYPE_ABBR[t] + ' ' + CM.TYPE_NAMES_VI[t]).join(' · ') + '.' + note;
+    }
     $('#status').textContent = statusText();
     const r = S.room, on = S.mode === 'online';
     $('#chatBox').hidden = !on;
